@@ -271,11 +271,65 @@ export const HOUSE = {
       {
         name: 'Köksskåp',
         en: 'Floor cabinets',
-        // Standard 60 cm deep, from 2.61 m off the window wall down to the
-        // laundry wall (that end is calculated).
-        rect: [0, 2.61, 0.6, 6.65],
+        // Standard 60 cm deep, from 2.61 m off the window wall to the oven tower.
+        // Details are read off the seller's kitchen photos (not measured):
+        // standard widths, which fit the photos within a few cm.
+        rect: [0, 2.61, 0.6, 4.61],
         height: 0.9,
         measured: { width: 0.6, fromLeft: 0, fromGarden: 2.61 },
+        build: 'base-cabinets',
+        labelRect: [0, 3.25, 0.39, 4.61], // clear of the island's dimension and the wall cabinets' edge
+        overhang: 0.02, // of the worktop, past the fronts
+        worktopThickness: 0.04,
+        toeKick: 0.16,
+        // From the garden end; `fronts` as for the island.
+        modules: [
+          { width: 0.4, fronts: [1] },
+          { width: 0.6, fronts: [1, 2, 2] },
+          { width: 0.6, fronts: [1, 2, 2] },
+          { width: 0.4, fronts: [1, 1, 1, 1, 1] },
+        ],
+        // Wall cabinets above: equally wide doors, from the garden end, each
+        // with the side its handle is on. `rail` hangs below the doors.
+        wall: {
+          depth: 0.39,
+          bottom: 1.4,
+          top: 2.33,
+          rail: 0.06,
+          handles: ['hall', 'garden', 'hall', 'garden', 'garden'],
+        },
+      },
+      {
+        name: 'Högskåp',
+        en: 'Tall cabinets',
+        // Up to the ceiling, on down to the laundry wall: oven and microwave,
+        // fridge-freezer and pantry. Read off the seller's kitchen photo, not
+        // measured; standard widths, which leave 4 cm at the laundry wall.
+        rect: [0, 4.61, 0.6, 6.65],
+        height: 2.4,
+        measured: { width: 0.6, fromLeft: 0 },
+        build: 'tall-cabinets',
+        labelRect: [0, 5.81, 0.6, 6.65], // on the pantry
+        overhang: 0.02, // the fronts line up with the floor cabinets'
+        toeKick: 0.16,
+        top: 2.33, // of the doors; a cornice fills the rest
+        // From the garden end; heights are above the floor.
+        modules: [
+          // The oven's underside is hidden in the photo: a standard 60 cm high one.
+          { type: 'oven', width: 0.6, oven: [0.74, 1.34], microwave: [1.34, 1.73] },
+          // Underside, freezer/fridge split, top flap, top.
+          { type: 'fridge', width: 0.6, proud: 0.07, levels: [0.07, 0.82, 2.01, 2.35] },
+          {
+            type: 'pantry',
+            width: 0.4,
+            doors: [{ y: [0.16, 1.42], handle: 'drawer' }, { y: [1.42, 2.33], handle: 'hall-bottom' }],
+          },
+          {
+            type: 'pantry',
+            width: 0.4,
+            doors: [{ y: [0.16, 1.42], handle: 'garden-top' }, { y: [1.42, 2.33], handle: 'garden-bottom' }],
+          },
+        ],
       },
       {
         name: 'Garderob',

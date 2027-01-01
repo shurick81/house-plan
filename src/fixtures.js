@@ -18,6 +18,8 @@ export const FIXTURE_MATERIALS = {
   bulb: { color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xffe2b8 },
   dark: { color: 0x3a332c, roughness: 0.9, metalness: 0 },
   stained: { color: 0x3d2c24, roughness: 0.8, metalness: 0 }, // the balcony's dark wood
+  appliance: { color: 0xf1f2f2, roughness: 0.25, metalness: 0 }, // white enamel
+  tile: { color: 0x2b2c32, roughness: 0.5, metalness: 0 },
   concrete: { color: 0xa9a59e, roughness: 0.9, metalness: 0 },
 };
 
@@ -26,6 +28,8 @@ const FRONT = 0.02; // thickness of fronts and panels
 
 export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'island') return islandParts(f, ceilingHeight);
+  if (f.build === 'base-cabinets') return baseCabinetParts(f, ceilingHeight);
+  if (f.build === 'tall-cabinets') return tallCabinetParts(f, ceilingHeight);
   if (f.build === 'ceiling-box') return ceilingBoxParts(f, ceilingHeight);
   return null;
 }
@@ -122,6 +126,158 @@ function ceilingBoxParts(f, ceilingHeight) {
   return parts;
 }
 
+// A bar handle on two feet, on a front whose outer face is at u = `face` and
+// looks toward low u (`dir` -1) or high u (1). Lies down or stands up,
+// whichever way it's longer.
+function addHandle(add, face, dir, [v0, v1], [y0, y1]) {
+  const across = (from, to) => [face + dir * from, face + dir * to].sort((a, b) => a - b);
+  const part = (from, to, v, y) => {
+    const [a, b] = across(from, to);
+    add('handle', 'steel', [a, v[0], b, v[1]], y);
+  };
+  part(0.022, 0.032, [v0, v1], [y0, y1]);
+  const foot = 0.012;
+  if (v1 - v0 > y1 - y0) {
+    for (const e of [v0, v1 - foot]) part(0, 0.022, [e, e + foot], [y0, y1]);
+  } else {
+    for (const e of [y0, y1 - foot]) part(0, 0.022, [v0, v1], [e, e + foot]);
+  }
+}
+
+// A cabinet door filling v0-v1 and y0-y1, its outer face at u = `face` and
+// looking toward high u. `handle` is where its handle is: upright near the
+// 'garden' or 'hall' edge, at the door's 'top' or 'bottom' ('garden-bottom'),
+// or lying along the middle of the top edge ('drawer').
+function addDoor(add, face, [v0, v1], [y0, y1], handle) {
+  add('door', 'wood', [face - FRONT, v0 + GAP / 2, face, v1 - GAP / 2], [y0 + GAP / 2, y1 - GAP / 2]);
+  if (handle === 'drawer') {
+    const mid = (v0 + v1) / 2;
+    const half = v1 - v0 >= 0.6 ? 0.15 : 0.08;
+    addHandle(add, face, 1, [mid - half, mid + half], [y1 - 0.07, y1 - 0.054]);
+    return;
+  }
+  const [side, end] = handle.split('-');
+  const v = side === 'garden' ? v0 + 0.05 : v1 - 0.05;
+  const y = end === 'bottom' ? y0 + 0.035 : y1 - 0.175;
+  addHandle(add, face, 1, [v - 0.008, v + 0.008], [y, y + 0.14]);
+}
+
+// Floor cabinets along the left wall with a worktop, tiles above it and wall
+// cabinets. `modules` are listed from the garden end.
+function baseCabinetParts(f, ceilingHeight) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { overhang, worktopThickness, toeKick, modules, wall } = f;
+  const parts = [];
+  const add = (name, material, box, y, extra) => parts.push({ name, material, box, y, ...extra });
+  const under = f.height - worktopThickness;
+  const face = u1 - overhang;
+
+  add('carcass', 'wood', [u0, v0, face - FRONT - 0.002, v1], [toeKick, under]);
+  add('toe-kick', 'wood', [u0, v0, face - 0.06, v1], [0, toeKick]);
+  add('worktop', 'worktop', [u0, v0, u1, v1], [under, f.height]);
+  let v = v0;
+  for (const m of modules) {
+    const total = m.fronts.reduce((sum, h) => sum + h, 0);
+    let y = under;
+    for (const share of m.fronts) {
+      const h = ((under - toeKick) * share) / total;
+      addDoor(add, face, [v, v + m.width], [y - h, y], 'drawer');
+      y -= h;
+    }
+    v += m.width;
+  }
+
+  add('tiles', 'tile', [u0, v0, u0 + 0.01, v1], [f.height, wall.bottom]);
+  const wallFace = u0 + wall.depth;
+  add('wall-carcass', 'wood', [u0, v0, wallFace - FRONT - 0.002, v1], [wall.bottom, wall.top]);
+  add('light-rail', 'wood', [wallFace - FRONT, v0, wallFace, v1], [wall.bottom - wall.rail, wall.bottom]);
+  add('cornice', 'wood', [u0, v0, wallFace - 0.02, v1], [wall.top, ceilingHeight]);
+  const width = (v1 - v0) / wall.handles.length;
+  wall.handles.forEach((side, i) =>
+    addDoor(add, wallFace, [v0 + i * width, v0 + (i + 1) * width], [wall.bottom, wall.top], `${side}-bottom`));
+  parts.push({ name: 'outline', plan: 'dashed', box: [u0, v0, wallFace, v1] });
+  return parts;
+}
+
+// Floor-to-ceiling cabinets along the left wall: an oven tower, a fridge with
+// a freezer, and pantry cabinets. `modules` are listed from the garden end.
+function tallCabinetParts(f, ceilingHeight) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { overhang, toeKick, top, modules } = f;
+  const parts = [];
+  const add = (name, material, box, y, extra) => parts.push({ name, material, box, y, ...extra });
+  const face = u1 - overhang;
+  const inside = face - FRONT - 0.002; // the carcasses' front edge
+
+  let v = v0;
+  for (const m of modules) {
+    const [a, b] = [v, v + m.width];
+    let outer = face;
+    if (m.type === 'fridge') {
+      // Free-standing, its doors a little proud of the cabinets.
+      outer = face + m.proud;
+      const body = outer - 0.06;
+      const [low, split, flap, high] = m.levels;
+      add('fridge-body', 'appliance', [u0, a + GAP, body, b - GAP], [low, high]);
+      add('fridge-feet', 'dark', [u0, a + 0.03, body - 0.06, b - 0.03], [0, low]);
+      for (const y of [[low, split], [split, flap], [flap, high]]) {
+        add('fridge-door', 'appliance', [body + 0.004, a + GAP, outer, b - GAP], [y[0] + GAP, y[1] - GAP]);
+      }
+      // Hinged on the hall side: handles at the garden end, either side of the split.
+      for (const y of [split + 0.1, split - 0.125]) {
+        addHandle(add, outer, 1, [a + 0.02, a + 0.31], [y, y + 0.025]);
+      }
+    } else {
+      add('carcass', 'wood', [u0, a, inside, b], [toeKick, top]);
+      add('toe-kick', 'wood', [u0, a, face - 0.06, b], [0, toeKick]);
+      add('cornice', 'wood', [u0, a, face - 0.02, b], [top, ceilingHeight]);
+      if (m.type === 'oven') ovenTowerFronts(add, parts, m, f, face, [a, b]);
+      else for (const d of m.doors) addDoor(add, face, [a, b], d.y, d.handle);
+    }
+    if (m.type !== 'pantry') parts.push({ name: 'outline', plan: 'solid', box: [u0, a, outer, b] });
+    v = b;
+  }
+  // What's left up to the wall is closed with a strip.
+  if (v1 - v > 0.005) add('filler', 'wood', [u0, v, face - FRONT, v1], [0, ceilingHeight]);
+  return parts;
+}
+
+// Two drawers, an oven, a microwave and a cabinet above, between side panels.
+function ovenTowerFronts(add, parts, m, { toeKick, top }, face, [a, b]) {
+  const { oven, microwave } = m;
+  const side = 0.018;
+  const [c, d] = [a + side, b - side];
+  for (const v of [[a, c], [d, b]]) add('side-panel', 'wood', [face - FRONT, v[0], face, v[1]], [toeKick, top]);
+  const half = (toeKick + oven[0]) / 2;
+  addDoor(add, face, [c, d], [half, oven[0]], 'drawer');
+  addDoor(add, face, [c, d], [toeKick, half], 'drawer');
+
+  const back = face - FRONT;
+  const panel = (name, material, v, y, proud) => add(name, material, [back, v[0], face + proud, v[1]], y);
+  const e = GAP / 2;
+  // Oven: a steel control panel with a display and two knobs, over a glass door.
+  const controls = oven[1] - 0.12;
+  panel('oven-controls', 'steel', [c + e, d - e], [controls, oven[1] - e], 0.004);
+  panel('oven-display', 'glass', [c + 0.03, d - 0.03], [oven[1] - 0.055, oven[1] - 0.012], 0.006);
+  panel('oven-door', 'steel', [c + e, d - e], [oven[0] + e, controls - e], 0.004);
+  panel('oven-glass', 'glass', [c + 0.02, d - 0.02], [oven[0] + 0.015, controls - 0.015], 0.008);
+  addHandle(add, face + 0.008, 1, [c + 0.04, d - 0.04], [controls - 0.045, controls - 0.025]);
+  const mid = (c + d) / 2;
+  for (const v of [mid - 0.09, mid + 0.09]) {
+    const y = controls + 0.033;
+    parts.push({ name: 'oven-knob', material: 'steel', tube: [[face, v, y], [face + 0.025, v, y]], radius: 0.016 });
+  }
+  // Microwave: a steel frame around a glass door, with its controls below.
+  panel('microwave-frame', 'steel', [c + e, d - e], [microwave[0] + e, microwave[1] - e], 0.004);
+  const line = microwave[0] + 0.1;
+  panel('microwave-controls', 'glass', [c + 0.02, d - 0.02], [microwave[0] + 0.015, line - e], 0.008);
+  panel('microwave-door', 'glass', [c + 0.02, d - 0.02], [line + e, microwave[1] - 0.05], 0.008);
+
+  // A strip of cabinet over the microwave, then the door.
+  panel('strip', 'wood', [c, d], [microwave[1], microwave[1] + 0.035], 0);
+  addDoor(add, face, [c, d], [microwave[1] + 0.035, top], 'garden-bottom');
+}
+
 // A kitchen island whose drawers and doors face the aisle (its low-u side).
 // Everything runs along v; `modules` are listed from the far (garden) end.
 function islandParts(f, ceilingHeight) {
@@ -163,10 +319,7 @@ function islandParts(f, ceilingHeight) {
         // A bar on two feet, near the top of the front.
         const half = m.width >= 0.6 ? 0.15 : 0.1;
         const hy = y - 0.05;
-        add('handle', 'steel', [face - 0.032, mid - half, face - 0.022, mid + half], [hy, hy + 0.016]);
-        for (const e of [mid - half, mid + half - 0.012]) {
-          add('handle', 'steel', [face - 0.022, e, face, e + 0.012], [hy, hy + 0.016]);
-        }
+        addHandle(add, face, -1, [mid - half, mid + half], [hy, hy + 0.016]);
       }
       y -= h;
     });

@@ -34,7 +34,7 @@ Or deploy from your machine: `npx wrangler pages deploy dist`
 Two pages share one description of the house:
 
 - `src/house-data.js`: **the house itself**: sizes, walls, storeys, doors and windows, in meters. Edit this file and both the 3D model and the floor plans change to match.
-- `src/fixtures.js`: builds detailed fixtures (the kitchen island, the balcony, the patio) from the house data, for both pages and Blender
+- `src/fixtures.js`: builds detailed fixtures (the kitchen island and cabinets, the balcony, the patio) from the house data, for both pages and Blender
 
 3D model (`index.html`, served at `/`):
 
@@ -102,3 +102,4 @@ Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for t
 34. Photo comparison on the 3D page. The tour (now 56 seconds) backs up to where the seller's kitchen photo was taken, pauses, and a slider fades between a Blender render and the photo. "Compare with a real photo" goes straight there. The camera was worked out from points in the photo: 0.99 m from the left wall, 6.87 m from the garden wall, 1.14 m up, level, 25.6° to the right of the garden direction, 81° × 60° view. For this render only, the walls and ceiling are painted as in the photo.
 35. Three more of the seller's photos to compare with: the living room and kitchen from the hall, the kitchen island, and the sofa wall. The tour (now 61 seconds) pauses at each, and "Compare with a real photo" goes to the next one. The cameras were worked out as for the kitchen photo and agree with the model to about 3–5 pixels (median) in 3000 pixel wide photos. They're good to roughly 10 cm, because some depths rest on unmeasured details (the island's toe-kick, ceiling joints).
 36. The sun controls on the 3D page are hidden behind a sun icon. "Copy view", next to the timeline, copies a link to the exact view at any moment, also while the tour plays: camera position and direction, lens, and the sun's date and time. Opening the link shows that view, and `npm run blender:view` renders it in Blender.
+37. The kitchen cabinets along the left wall in detail instead of a block, on both web pages and in Blender. From the garden end: 2.00 m of floor cabinets with a worktop, dark tiles and wall cabinets, then tall cabinets up to the ceiling: oven and microwave, fridge-freezer, and two pantry cabinets. Read off the seller's photos, not measured: standard 40 and 60 cm widths, which fit the photo within a few cm and fill the measured run with 4 cm to spare at the laundry wall. The oven's underside is hidden in the photos, so a standard 60 cm high oven is assumed. The neighbours keep plain blocks.
