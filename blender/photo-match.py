@@ -1,13 +1,14 @@
-"""The kitchen as in the seller's photo, rendered with Cycles for the web page's
-photo comparison.
+"""A room as in one of the seller's photos, rendered with Cycles for the web
+page's photo comparison.
 
 Run from the project folder, after npm run blender:
-  blender -b blender/house.blend -P blender/photo-match.py
+  blender -b blender/house.blend -P blender/photo-match.py -- <view>
 
+<view> is a key in src/photo-view.js, such as kitchen.
 Writes public/views/<view name>-render.jpg. house.blend isn't changed. The camera comes
 from src/photo-view.js. The light is an even white sky, as on the photo's
 overcast day. The assumed ceiling lamps are left out.
-For a quick test: add  -- <width> <samples> <output file>
+For a quick test: add  <width> <samples> <output file>
 """
 import json
 import math
@@ -19,11 +20,13 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-WIDTH, SAMPLES = (int(a) for a in ARGS[:2]) if ARGS else (1800, 64)
+if not ARGS:
+    sys.exit("Which view? Add  -- <view>, a key in src/photo-view.js")
+WIDTH, SAMPLES = (int(a) for a in ARGS[1:3]) if len(ARGS) > 1 else (1800, 64)
 
 with open(os.path.join(HERE, "house.json"), encoding="utf-8") as f:
-    VIEW = json.load(f)["photoView"]
-OUTPUT = ARGS[2] if len(ARGS) > 2 else os.path.join(HERE, "..", "public", "views", f"{VIEW['name']}-render.jpg")
+    VIEW = next(v for v in json.load(f)["photoViews"] if v["key"] == ARGS[0])
+OUTPUT = ARGS[3] if len(ARGS) > 3 else os.path.join(HERE, "..", "public", "views", f"{VIEW['name']}-render.jpg")
 scene = bpy.context.scene
 tree = scene.world.node_tree
 for block in (scene, bpy.data.objects["Sun"].data, tree):
@@ -44,8 +47,8 @@ bpy.data.objects["Sun"].hide_render = True
 for obj in bpy.data.collections["Lamps"].objects:
     obj.hide_render = True
 for obj in bpy.data.objects:
-    if obj.name.startswith("fixture-Wardrobe"):
-        obj.visible_camera = False  # its approximate place is in the picture's corner
+    if obj.name.startswith(tuple(VIEW.get("hide", []))):
+        obj.visible_camera = False
 
 # Painted as in the photo: white ceiling, light grey walls. (The model has one
 # colour per outer wall, inside and out, and a brownish slab.)
@@ -71,7 +74,7 @@ scene.cycles.device = "GPU"
 scene.cycles.samples = SAMPLES
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = scene.cycles.diffuse_bounces = 10
-scene.view_settings.exposure = 4.7
+scene.view_settings.exposure = VIEW.get("exposure", 4.7)
 scene.render.resolution_x, scene.render.resolution_y = WIDTH, round(WIDTH / VIEW["aspect"])
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "JPEG"

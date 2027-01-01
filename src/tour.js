@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   HOUSE, doorCenterOnWall, entranceDoor, entranceWall, levels, outerDimensions, stairGeometry, zoneToHouse,
 } from './house-data.js';
-import { photoPose } from './photo-view.js';
+import { PHOTO_VIEWS, photoPose } from './photo-view.js';
 
 // The camera tour: from outside, through the entrance, around the living room
 // and kitchen, up the stairs, then the family room and both bedrooms.
@@ -35,14 +35,11 @@ const climb = walkLine
   .filter((_, i) => i % 6 === 0)
   .map(([u, v], i, all) => ({ p: at(u, v, EYE + (UPSTAIRS * i) / (all.length - 1)), speed: 0.9 }));
 
-// The spot the seller's kitchen photo was taken from (see photo-view.js).
-const photo = photoPose();
-const photoSpot = new THREE.Vector3(...photo.position);
-const photoLook = new THREE.Vector3(...photo.target);
-
 // Each walk: points with the speed (m/s) to reach them. Without `look`, the
 // camera looks where it's going. `looks` are what to look at once there.
-// The web page pauses on arrival at the walk marked `photo`.
+// A walk with `photo` (a key in photo-view.js) ends where that photo was taken,
+// at `speed`, looking the same way, after its own `points` (may be empty). The
+// web page pauses there.
 const WALKS = [
   {
     points: [
@@ -51,7 +48,14 @@ const WALKS = [
       { p: at(doorU - 0.8, doorV + 7, EYE + 0.3), look: door, speed: 7 },
       { p: ground(doorU, doorV + 3.5), look: door, speed: 3 },
       { p: ground(doorU, doorV), speed: 2 },
-      { p: ground(3.5, 7.2), speed: 1.6 },
+    ],
+    photo: 'living',
+    speed: 1.4,
+  },
+  { points: [], photo: 'island', speed: 1.0 },
+  { points: [], photo: 'sofa', speed: 1.0 },
+  {
+    points: [
       { p: ground(3.65, 4.8), speed: 1.6 },
       { p: ground(4.4, 2.7), speed: 1.4 },
     ],
@@ -64,10 +68,9 @@ const WALKS = [
       { p: ground(1.17, 2.6), speed: 1.1 },
       { p: ground(1.15, 4.4), speed: 1.3 },
       { p: ground(1.15, 5.5), speed: 1.3 },
-      { p: photoSpot, speed: 1.0 },
     ],
-    looks: [photoLook, photoLook], // twice: hold still for a second
-    photo: true,
+    photo: 'kitchen',
+    speed: 1.0,
   },
   {
     points: [
@@ -123,9 +126,17 @@ function addKey(s, direction, distance, minTime) {
   return keys.push({ t: last.t + time, s, yaw, pitch, distance });
 }
 
-let photoKey;
+const photoKeys = [];
 let from = [];
-for (const { points, looks, photo: isPhoto } of WALKS) {
+for (const walk of WALKS) {
+  const view = PHOTO_VIEWS[walk.photo];
+  let { points, looks } = walk;
+  if (view) {
+    const { position, target } = photoPose(view);
+    points = [...points, { p: new THREE.Vector3(...position), speed: walk.speed ?? 1 }];
+    const look = new THREE.Vector3(...target);
+    looks = [look, look]; // twice: hold still for a second
+  }
   const all = [...from, ...points];
   const n = all.length - 1;
   const curve = new THREE.CatmullRomCurve3(all.map((q) => q.p), false, 'centripetal');
@@ -141,7 +152,7 @@ for (const { points, looks, photo: isPhoto } of WALKS) {
     addKey(walked + lengths[i * PARTS], target ? target.clone().sub(p) : ahead,
       look ? look.distanceTo(p) : LOOK_DISTANCE, i ? step / speed : 0);
   }
-  if (isPhoto) photoKey = keys[keys.length - 1];
+  if (view) photoKeys.push({ view, key: keys[keys.length - 1] });
   walked += lengths[lengths.length - 1];
   const here = all[n].p;
   for (const look of looks.slice(1)) addKey(walked, look.clone().sub(here), LOOK_DISTANCE, 1);
@@ -153,12 +164,19 @@ export const TOUR_DURATION = Math.ceil(keys[keys.length - 1].t);
 const stretch = TOUR_DURATION / keys[keys.length - 1].t;
 for (const k of keys) k.t *= stretch;
 
-// When the camera stands where the photo was taken, and how far its lens has
-// changed to the photo's (0 to 1) around that time.
-export const PHOTO_TIME = photoKey.t;
+// When the camera stands where each photo was taken, in order: { view, t }.
+export const PHOTO_STOPS = photoKeys.map(({ view, key }) => ({ view, t: key.t }));
+
+// Which photo's lens the camera is changing to or from at time t, and how far
+// it has changed (0 to 1). Between two photos it's back to 0 at least once.
 export function photoLensAt(t) {
   const { smoothstep } = THREE.MathUtils;
-  return t <= PHOTO_TIME ? smoothstep(t, PHOTO_TIME - 2.5, PHOTO_TIME) : 1 - smoothstep(t, PHOTO_TIME, PHOTO_TIME + 3);
+  const i = PHOTO_STOPS.findLastIndex((stop) => stop.t <= t);
+  const [last, next] = [PHOTO_STOPS[i], PHOTO_STOPS[i + 1]];
+  const half = last && next ? (next.t - last.t) / 2 : Infinity;
+  const leaving = last ? 1 - smoothstep(t, last.t, last.t + Math.min(3, half)) : 0;
+  if (leaving > 0 || !next) return { view: last?.view, amount: leaving };
+  return { view: next.view, amount: smoothstep(t, next.t - Math.min(2.5, half), next.t) };
 }
 
 // Smooth curve through the keys that never overshoots and stands still where

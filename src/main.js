@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { createHouse, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
 import { WALL_NORMALS, entranceWall } from './house-data.js';
-import { cameraPoseAt, photoLensAt, PHOTO_TIME, TOUR_DURATION } from './tour.js';
-import { PHOTO_VIEW, photoFov } from './photo-view.js';
+import { cameraPoseAt, photoLensAt, PHOTO_STOPS, TOUR_DURATION } from './tour.js';
+import { photoFov } from './photo-view.js';
 import { createCompare } from './compare.js';
 import { createTimeline } from './timeline.js';
 import { localToDate, sunPosition, utcOffsetHours } from './sun.js';
@@ -187,20 +187,21 @@ daySlider.addEventListener('input', onSunInput);
 onSunInput();
 
 // --- Tour timeline ------------------------------------------------------------
-// It pauses where the seller's kitchen photo was taken, with the photo on top.
+// It pauses where each of the seller's photos was taken, with the photo on top.
 const compare = createCompare();
 let compareClosed = false; // closed by the user, until the tour moves on
-let lens = 0; // from the tour's lens (0) to the photo's (1)
+let lens = { amount: 0 }; // from the tour's lens (0) to that of a photo's `view` (1)
 function setLens(value) {
   lens = value;
-  camera.fov = THREE.MathUtils.lerp(FOV, photoFov(camera.aspect), lens);
-  camera.near = THREE.MathUtils.lerp(NEAR, PHOTO_VIEW.near, lens);
+  const { view, amount } = lens;
+  camera.fov = amount ? THREE.MathUtils.lerp(FOV, photoFov(view, camera.aspect), amount) : FOV;
+  camera.near = amount ? THREE.MathUtils.lerp(NEAR, view.near, amount) : NEAR;
   camera.updateProjectionMatrix();
 }
 
 const timeline = createTimeline({
   duration: TOUR_DURATION,
-  stop: PHOTO_TIME,
+  stops: PHOTO_STOPS.map((stop) => stop.t),
   onChange(time, playing) {
     const { position, target } = cameraPoseAt(time);
     camera.position.copy(position);
@@ -208,20 +209,25 @@ const timeline = createTimeline({
     camera.lookAt(target);
     controls.enabled = !playing;
     setLens(photoLensAt(time));
-    const atPhoto = !playing && time === PHOTO_TIME;
-    if (!atPhoto) compareClosed = false;
-    compare.show(atPhoto && !compareClosed);
+    const stop = playing ? undefined : PHOTO_STOPS.find(({ t }) => t === time);
+    if (!stop) {
+      compareClosed = false;
+      if (lens.amount) compare.load(lens.view);
+    }
+    compare.show(stop && !compareClosed ? stop.view : null);
   },
 });
 
 document.getElementById('compare-close').addEventListener('click', () => {
   compareClosed = true;
-  compare.show(false);
+  compare.show(null);
 });
-// Walk the last few seconds of the way there, from inside the house.
+// On to the next photo (after the last, the first), walking the last few seconds
+// of the way there.
 const photoButton = document.getElementById('go-to-photo');
 photoButton.addEventListener('click', () => {
-  timeline.playFrom(PHOTO_TIME - 6);
+  const i = Math.max(0, PHOTO_STOPS.findIndex(({ t }) => t > timeline.time));
+  timeline.playFrom(Math.max(PHOTO_STOPS[i].t - 6, PHOTO_STOPS[i - 1]?.t ?? 0));
   photoButton.blur();
 });
 
@@ -230,7 +236,7 @@ photoButton.addEventListener('click', () => {
 // that the roofs stay a few degrees below the sun.
 lookButton.addEventListener('click', () => {
   timeline.pause();
-  setLens(0);
+  setLens({ amount: 0 });
   const horizontal = sunDirection.clone().setY(0).normalize();
   const clearance = ((sunState.elevation - 4) * Math.PI) / 180;
   const distance =

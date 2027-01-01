@@ -8,7 +8,7 @@ import {
 } from '../src/house-data.js';
 import { FIXTURE_MATERIALS, fixtureParts, outdoorParts } from '../src/fixtures.js';
 import { PALETTES } from '../src/house.js';
-import { PHOTO_VIEW, photoPose } from '../src/photo-view.js';
+import { PHOTO_VIEWS, photoPose } from '../src/photo-view.js';
 import { TOUR_DURATION, cameraPoseAt } from '../src/tour.js';
 import { localToDate, sunPosition } from '../src/sun.js';
 
@@ -139,7 +139,7 @@ for (let i = -ROW.left; i <= ROW.right; i++) {
 }
 
 const data = {
-  photoView: { ...PHOTO_VIEW, ...photoPose() },
+  photoViews: Object.values(PHOTO_VIEWS).map((view) => ({ ...view, ...photoPose(view) })),
   fixtureMaterials: FIXTURE_MATERIALS,
   house: HOUSE, outer, roof: roofDimensions(), storeys, stairs, slabs, lamps, neighbours, palettes: PALETTES,
   fps: FPS, tour, tourSun: sunAt(TOUR_SUN.day, TOUR_SUN.minutes), sunDay,

@@ -5,8 +5,8 @@ const PAUSE_ICON = icon('M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z');
 
 // Play/pause + scrub control for a fixed-length timeline.
 // Calls onChange(time, playing) whenever the time or play state changes.
-// Playing pauses at `stop` (seconds); pressing play again carries on.
-export function createTimeline({ duration, stop = Infinity, onChange }) {
+// Playing pauses at each of the `stops` (seconds); pressing play again carries on.
+export function createTimeline({ duration, stops = [], onChange }) {
   const button = document.getElementById('play');
   const slider = document.getElementById('scrubber');
   const label = document.getElementById('time');
@@ -48,7 +48,7 @@ export function createTimeline({ duration, stop = Infinity, onChange }) {
   slider.addEventListener('input', () => {
     playing = false;
     time = Number(slider.value);
-    if (Math.abs(time - stop) < 0.3) time = stop; // snap to it
+    time = stops.find((stop) => Math.abs(time - stop) < 0.3) ?? time; // snap to them
     render();
   });
 
@@ -58,7 +58,8 @@ export function createTimeline({ duration, stop = Infinity, onChange }) {
       const before = time;
       if (last !== null) time = Math.min(duration, time + (now - last) / 1000);
       last = now;
-      if (before < stop && time >= stop) {
+      const stop = stops.find((s) => before < s && time >= s);
+      if (stop !== undefined) {
         time = stop;
         playing = false;
       }
@@ -74,6 +75,9 @@ export function createTimeline({ duration, stop = Infinity, onChange }) {
     playFrom(t) {
       time = t;
       setPlaying(true);
+    },
+    get time() {
+      return time;
     },
     get playing() {
       return playing;
