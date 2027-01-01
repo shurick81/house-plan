@@ -604,6 +604,22 @@ export const HOUSE = {
         frame: { left: 0.09, right: 0.11, bottom: 0.075, top: 0.075 }, // by u: `right` has the handles
       },
       {
+        name: 'WC-element',
+        en: 'Toilet radiator',
+        // Under the WC's window, opposite the toilet. Worked out from the seller's
+        // photo and a frame of the owners' video, which agree within 1-2 cm (by the
+        // 20 cm wall tiles, assumed), not measured. The pipes are judged by eye.
+        build: 'radiator',
+        rect: [2.335, 9.69, 2.605, 9.735],
+        wall: 9.77, // v of the wall it hangs on
+        bottom: 0.27,
+        height: 0.4,
+        ribs: 8,
+        band: 0.035, // height of the bands along the top and bottom
+        valve: { u: 2.63, h: 0.675 },
+        pipe: { at: [2.728, 9.748], radius: 0.011, top: 2.4 }, // in the corner, up to the ceiling
+      },
+      {
         name: 'WC-lampa',
         en: 'Toilet lamp',
         // Three spotlights above the washbasin (and its mirror, which isn't

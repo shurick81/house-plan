@@ -55,6 +55,7 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'wall-spots') return wallSpotsParts(f);
   if (f.build === 'frosted-window') return frostedWindowParts(f);
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
+  if (f.build === 'radiator') return radiatorParts(f);
   if (f.build === 'layered-radiator') return layeredRadiatorParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
   if (f.build === 'curtain-closet') return curtainClosetParts(f, ceilingHeight);
@@ -287,6 +288,45 @@ function frostedWindowParts(f) {
     parts.push({ name: 'window-handle', material: 'brass', tube: [[at, face - 0.03, h - 0.025], [at, face - 0.03, h + 0.025]], radius: 0.009 });
   }
   add('window-stay', 'steel', [u0 + 0.02, face - 0.012, u0 + 0.28, face - 0.004], [bottom + 0.02, bottom + 0.032]);
+  return parts;
+}
+
+// A panel radiator on the entrance wall: a ribbed front between two bands, held
+// off the wall by brackets, a valve at its right end (+u) and the pipes to it.
+function radiatorParts(f) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { bottom, wall, ribs, band, valve, pipe } = f;
+  const top = bottom + f.height;
+  const parts = [];
+  const tube = (name, material, points, radius) => parts.push({ name, material, tube: points, radius });
+  // Seen from above: a flat back, and a front with a shallow groove between ribs.
+  const pitch = (u1 - u0) / ribs;
+  const profile = (front, h) => [
+    [u0, v1, h], [u0, front + 0.004, h],
+    ...Array.from({ length: ribs }, (_, i) => u0 + i * pitch).flatMap((u) => [
+      [u + 0.004, front, h], [u + pitch - 0.004, front, h], [u + pitch, front + 0.004, h],
+    ]),
+    [u1, v1, h],
+  ];
+  const solid = (name, front, y0, y1) =>
+    parts.push({ name, material: 'appliance', rings: [profile(front, y0), profile(front, y1)] });
+  solid('radiator-panel', v0 + 0.003, bottom + band, top - band);
+  solid('radiator-band', v0, bottom, bottom + band);
+  solid('radiator-band', v0, top - band, top);
+  for (const u of [u0 + 0.05, u1 - 0.05]) {
+    parts.push({ name: 'radiator-bracket', material: 'appliance', box: [u - 0.012, v1, u + 0.012, wall], y: [bottom + 0.05, top - 0.05], seamless: true });
+  }
+
+  // The valve, its stem toward the room, and the pipe in the corner that feeds it.
+  const mid = (v0 + v1) / 2;
+  const [low, high] = [bottom + band / 2, top - band / 2];
+  const [pu, pv] = pipe.at;
+  tube('radiator-valve', 'appliance', [[valve.u, v0 - 0.022, valve.h], [valve.u, mid, valve.h]], 0.024);
+  tube('radiator-stem', 'steel', [[valve.u, v0 - 0.05, valve.h], [valve.u, v0 - 0.022, valve.h]], 0.011);
+  for (const h of [low, high]) tube('radiator-pipe', 'appliance', [[u1, mid, h], [pu, mid, h], [pu, pv, h]], 0.007);
+  tube('radiator-pipe', 'appliance', [[pu, pv, 0], [pu, pv, pipe.top]], pipe.radius);
+
+  parts.push({ name: 'outline', plan: 'body', outline: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });
   return parts;
 }
 
