@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { createHouse, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
+import { createHouse, switchLamps, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
 import { WALL_NORMALS, entranceWall } from './house-data.js';
 import { cameraPoseAt, photoLensAt, PHOTO_STOPS, TOUR_DURATION } from './tour.js';
 import { photoFov } from './photo-view.js';
@@ -15,8 +15,10 @@ import { createWire, WIRE_BACKGROUND, WIRE_LAYER } from './wire.js';
 // each side, as seen standing outside facing the entrance.
 const ROW = { right: 11, left: 2 };
 const SUN_DEFAULT = { day: 91, minutes: 10 * 60 }; // 1 April, 10:00
-const SUN_INTENSITY = 2.5;
-const AMBIENT_SHARE = 0.1; // ambient light is 10% of the sun
+const SUN_INTENSITY = 3;
+// Nearly all the light most indoor surfaces get.
+const AMBIENT_DAY = 0.9;
+const AMBIENT_NIGHT = 0.25;
 const SUN_DISTANCE = 800; // meters from the row to the visible sun ball
 const SUN_RADIUS = 8; // ~1.1° across: twice the real sun, so it's easy to spot
 
@@ -58,7 +60,7 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(40, 40, 0x557755, 0x88aa88);
+const grid = new THREE.GridHelper(40, 40, 0x557755, 0x6f936f);
 grid.position.y = 0.01;
 scene.add(grid);
 
@@ -89,9 +91,10 @@ const rowCenter = rightDir
   .multiplyScalar(unitOffsets.reduce((a, b) => a + b, 0) / unitOffsets.length);
 
 // --- Sun and lighting -------------------------------------------------------
-// Besides the spotlights over the island (house.js), two sources: the sun (a directional light, so its rays are parallel and
-// its shadows sharp) and an ambient light at 10% of the sun's strength.
-const ambient = new THREE.AmbientLight(0xffffff, SUN_INTENSITY * AMBIENT_SHARE);
+// Besides the lamps (house.js), two sources: the sun (a directional light, so its
+// rays are parallel and its shadows sharp) and an
+// ambient light that fades with the sky around sunset.
+const ambient = new THREE.AmbientLight(0xffffff, AMBIENT_DAY);
 scene.add(ambient);
 
 const sun = new THREE.DirectionalLight(0xffffff, SUN_INTENSITY);
@@ -139,7 +142,9 @@ function updateSun(day, minutes) {
   sunBall.position.copy(rowCenter).addScaledVector(sunDirection, SUN_DISTANCE);
   sunBall.visible = position.elevation > -1;
   sunBall.material.color.copy(sun.color).lerp(WHITE, 0.4);
-  sky.copy(NIGHT_SKY).lerp(DAY_SKY, smoothstep(position.elevation, -8, 6));
+  const daylight = smoothstep(position.elevation, -8, 6);
+  sky.copy(NIGHT_SKY).lerp(DAY_SKY, daylight);
+  ambient.intensity = THREE.MathUtils.lerp(AMBIENT_NIGHT, AMBIENT_DAY, daylight);
 }
 
 // --- Sun controls -------------------------------------------------------------
@@ -177,11 +182,25 @@ timeSlider.addEventListener('input', onSunInput);
 daySlider.addEventListener('input', onSunInput);
 onSunInput();
 
+// --- Lamps ----------------------------------------------------------------------
+// One switch per lamp; its value is the lamp's name in a link to a view.
+const lampInputs = [...document.querySelectorAll('#lamp-controls input')];
+function setLampsOff(off) {
+  for (const input of lampInputs) {
+    input.checked = !off.includes(input.value);
+    switchLamps(ourHouse, input.dataset.fixture, input.checked);
+  }
+}
+const lampsOff = () => lampInputs.filter((input) => !input.checked).map((input) => input.value);
+for (const input of lampInputs) input.addEventListener('change', () => setLampsOff(lampsOff()));
+setLampsOff([]); // browsers may restore the last choice on reload
+
 // --- View settings --------------------------------------------------------------
-// Realistic, or a black and white line drawing of our house alone. The sun only
-// matters in the realistic view.
+// Realistic, or a black and white line drawing of our house alone. The sun and
+// the lamps only matter in the realistic view.
 const modeInputs = [...document.querySelectorAll('input[name="view-mode"]')];
 const sunControls = document.getElementById('sun-controls');
+const lampControls = document.getElementById('lamp-controls');
 let wiresBuilt = false; // built the first time they're shown
 let wireMode = false;
 function setWireMode(on) {
@@ -192,7 +211,7 @@ function setWireMode(on) {
   }
   camera.layers.set(on ? WIRE_LAYER : 0);
   scene.background = on ? WIRE_BACKGROUND : sky;
-  sunControls.hidden = on;
+  sunControls.hidden = lampControls.hidden = on;
   document.body.classList.toggle('wire-mode', on);
   for (const input of modeInputs) input.checked = (input.value === 'wire') === on;
 }
@@ -297,6 +316,7 @@ copyButton.addEventListener('click', async () => {
     time: Number(timeSlider.value),
     t: timeline.time,
     wire: wireMode,
+    off: lampsOff(),
   });
   const link = location.href.split('#')[0] + hash;
   try {
@@ -321,6 +341,7 @@ function openLink() {
   timeSlider.value = String(view.time);
   onSunInput();
   setWireMode(view.wire);
+  setLampsOff(view.off);
   compareClosed = true; // show the 3D view, also where a photo was taken
   timeline.seek(view.t);
   compareClosed = true; // seeking away from a photo clears it

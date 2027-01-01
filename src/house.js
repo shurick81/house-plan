@@ -164,16 +164,30 @@ function ringsGeometry(rings) {
   return toCreasedNormals(geometry, (35 * Math.PI) / 180);
 }
 
+const LAMP_INTENSITY = 1.875;
+
+// Switches the lamps of one fixture of `root` (a house) on or off. They're dimmed
+// to nothing rather than hidden: a different number of lights would make every
+// material recompile, which freezes the page for a moment.
+export function switchLamps(root, fixture, on) {
+  root.getObjectByName(`fixture-${fixture}`).traverse((o) => {
+    if (o.isSpotLight) o.intensity = on ? LAMP_INTENSITY : 0;
+    if (o.name === 'spot-bulb') o.material.emissiveIntensity = on ? 1 : 0;
+  });
+}
+
 // A detailed fixture from its parts (see fixtures.js), standing on `floor`.
 function createParts(parts, name, floor, house, mat) {
   const g = new THREE.Group();
   g.name = name;
+  // Each lamp has bulbs of its own, so that it can be switched by itself.
+  const materials = { ...partMaterials, bulb: partMaterials.bulb.clone() };
   for (const p of parts.filter((q) => q.material || q.light)) {
     let mesh;
     if (p.light) {
       // Far brighter next to the sun than in reality, so that it shows by day.
       const [x, z] = zoneToHouse(p.light[0], p.light[1], house);
-      const spot = new THREE.SpotLight(0xffd9a8, 1.5, 0, ((p.beam ?? 60) * Math.PI) / 360, 0.6);
+      const spot = new THREE.SpotLight(0xffd9a8, LAMP_INTENSITY, 0, ((p.beam ?? 60) * Math.PI) / 360, 0.6);
       spot.position.set(x, floor + p.light[2], z);
       const [tx, tz] = p.aim ? zoneToHouse(p.aim[0], p.aim[1], house) : [x, z];
       spot.target.position.set(tx, floor + (p.aim?.[2] ?? 0), tz);
@@ -193,11 +207,11 @@ function createParts(parts, name, floor, house, mat) {
         const [x, z] = zoneToHouse(u, v, house);
         return new THREE.Vector3(x, floor + h, z);
       }));
-      mesh = new THREE.Mesh(ringsGeometry(rings), partMaterials[p.material]);
+      mesh = new THREE.Mesh(ringsGeometry(rings), materials[p.material]);
     } else if (p.cylinder) {
       const [x, z] = zoneToHouse(...p.cylinder, house);
       const geometry = new THREE.CylinderGeometry(p.topRadius, p.radius, p.y[1] - p.y[0], 24);
-      mesh = new THREE.Mesh(geometry, partMaterials[p.material]);
+      mesh = new THREE.Mesh(geometry, materials[p.material]);
       mesh.position.set(x, floor + (p.y[0] + p.y[1]) / 2, z);
     } else if (p.tube) {
       const path = new THREE.CurvePath();
@@ -207,9 +221,9 @@ function createParts(parts, name, floor, house, mat) {
       });
       for (let i = 1; i < points.length; i++) path.add(new THREE.LineCurve3(points[i - 1], points[i]));
       const geometry = new THREE.TubeGeometry(path, points.length > 2 ? 48 : 1, p.radius, 12);
-      mesh = new THREE.Mesh(geometry, partMaterials[p.material]);
+      mesh = new THREE.Mesh(geometry, materials[p.material]);
       for (const end of [points[0], points.at(-1)]) {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(p.radius, 12, 8), partMaterials[p.material]);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(p.radius, 12, 8), materials[p.material]);
         cap.position.copy(end);
         mesh.add(cap);
       }
@@ -217,7 +231,7 @@ function createParts(parts, name, floor, house, mat) {
       const [ax, az] = zoneToHouse(p.box[0], p.box[1], house);
       const [bx, bz] = zoneToHouse(p.box[2], p.box[3], house);
       const geometry = new THREE.BoxGeometry(Math.abs(bx - ax), p.y[1] - p.y[0], Math.abs(bz - az));
-      mesh = new THREE.Mesh(geometry, partMaterials[p.material]);
+      mesh = new THREE.Mesh(geometry, materials[p.material]);
       if (!p.seamless && p.name !== 'handle') withEdges(mesh, mat.edge);
       mesh.position.set((ax + bx) / 2, floor + (p.y[0] + p.y[1]) / 2, (az + bz) / 2);
     }

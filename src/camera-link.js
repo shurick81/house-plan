@@ -1,7 +1,7 @@
 import { HOUSE, houseToZone, zoneToHouse } from './house-data.js';
 
-// A link to exactly what the 3D page shows: camera, lens, and the sun's date
-// and time. The page opens such links, and blender/view.js renders them.
+// A link to exactly what the 3D page shows: camera, lens, the sun's date
+// and time, and the lamps. The page opens such links, and blender/view.js renders them.
 //   u, v: meters from the left wall and from the garden wall, as on the plans
 //   h: meters above the ground floor (also upstairs)
 //   turn: degrees clockwise from straight toward the garden; pitch: degrees up
@@ -11,6 +11,8 @@ import { HOUSE, houseToZone, zoneToHouse } from './house-data.js';
 //   day: of the year; time: minutes after midnight in Sweden
 //   t: seconds into the tour
 //   wire: 1 in the wireframe view, otherwise left out
+//   off: the lamps that are switched off, as in kitchen,toilet; left out if none
+//     (blender/view.js ignores wire and off)
 const DECIMALS = {
   u: 3, v: 3, h: 3, turn: 2, pitch: 2, fov: 2, aspect: 4, near: 3, orbit: 2, day: 0, time: 0, t: 2,
 };
@@ -25,7 +27,7 @@ export function cameraHash(position, direction, rest) {
   const pitch = Math.asin(Math.max(-1, Math.min(1, direction.y))) / DEG;
   const view = { u, v, h: position.y, turn, pitch, ...rest };
   return '#' + Object.entries(DECIMALS).map(([key, n]) => `${key}=${Number(view[key].toFixed(n))}`).join('&') +
-    (rest.wire ? '&wire=1' : '');
+    (rest.wire ? '&wire=1' : '') + (rest.off?.length ? `&off=${rest.off.join()}` : '');
 }
 
 // The numbers in a link (or just its # part), or null if it isn't a camera link.
@@ -41,6 +43,7 @@ export function parseCameraLink(link) {
   if (!(fov > 0 && fov < 180 && aspect > 0 && near > 0 && orbit > 0)) return null;
   if (!(day >= 1 && day <= 365 && time >= 0 && time <= 1440)) return null;
   view.wire = params.get('wire') === '1';
+  view.off = params.get('off')?.split(',') ?? [];
   view.pitch = Math.max(-89.9, Math.min(89.9, view.pitch)); // straight up or down has no "up" side
   return view;
 }

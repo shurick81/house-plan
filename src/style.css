@@ -234,7 +234,8 @@ body {
   outline-offset: 2px;
 }
 
-#sun-controls {
+#sun-controls,
+#lamp-controls {
   margin-top: 14px;
 }
 
@@ -247,6 +248,19 @@ body {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
+}
+
+#lamp-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+
+#lamp-controls input {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 #view-panel output {
