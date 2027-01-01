@@ -67,9 +67,10 @@ const WALKS = [
   // Along the garden wall, to look down the house and then across the living room at the stairs and the hall.
   { points: [], photo: 'across', speed: 1.0 },
   { points: [], photo: 'stairs', speed: 1.0 },
+  // Into the kitchen's aisle, to look along it toward the laundry.
+  { points: [{ p: ground(1.9, 1.5), speed: 1.2 }], photo: 'aisle', speed: 1.1 },
   {
     points: [
-      { p: ground(1.9, 1.5), speed: 1.2 },
       { p: ground(1.17, 2.6), speed: 1.1 },
       { p: ground(1.15, 4.4), speed: 1.3 },
       { p: ground(1.15, 5.5), speed: 1.3 },

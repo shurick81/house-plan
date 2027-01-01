@@ -205,6 +205,22 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The island and the floor cabinets' worktop, the tall cabinets, the wall cabinets,
+  // the ceiling box and the navy wall: median 7 pixels, 22 at most (the island's near
+  // edge), in a 3000 pixel wide photo.
+  aisle: {
+    floor: 'ground',
+    room: 'kitchen',
+    title: 'the kitchen toward the laundry',
+    u: 1.071,
+    v: 2.147,
+    height: 1.145,
+    turn: 181.05,
+    pitch: 0.21,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
   // The ceiling's edge along the right wall, the stairwell's corners, the lower
   // handrail, the hall floor's edge, the entrance beam and the front door: median 4
   // pixels, 9 at most, in a 3000 pixel wide photo. Except the front door's top, which
