@@ -7,6 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "blender": "node blender/export.js && blender -b --python-exit-code 1 -P blender/house.py",
+    "blender:view": "node blender/view.js",
     "blender:render": "npm run blender && blender/render.sh"
   },
   "keywords": [],

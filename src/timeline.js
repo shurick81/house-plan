@@ -72,6 +72,12 @@ export function createTimeline({ duration, stops = [], onChange }) {
   return {
     tick,
     pause: () => setPlaying(false),
+    // Pauses at time t.
+    seek(t) {
+      playing = false;
+      time = Math.max(0, Math.min(duration, t));
+      render();
+    },
     playFrom(t) {
       time = t;
       setPlaying(true);

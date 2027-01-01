@@ -10,11 +10,10 @@ import { FIXTURE_MATERIALS, fixtureParts, outdoorParts } from '../src/fixtures.j
 import { PALETTES } from '../src/house.js';
 import { PHOTO_VIEWS, photoPose } from '../src/photo-view.js';
 import { TOUR_DURATION, cameraPoseAt } from '../src/tour.js';
-import { localToDate, sunPosition } from '../src/sun.js';
+import { sunAt } from '../src/sun.js';
 
-// Same values as in src/main.js
+// Same as in src/main.js
 const ROW = { right: 11, left: 2 };
-const YEAR = 2026;
 // 1 April, 15:30: the sun shines in through the garden windows. (The web page
 // starts at 10:00, when it only grazes them.)
 const TOUR_SUN = { day: 91, minutes: 15 * 60 + 30 };
@@ -76,18 +75,6 @@ for (let f = 0; f <= TOUR_DURATION * FPS; f++) {
   tour.push({ position: position.toArray(), target: target.toArray() });
 }
 
-// Sun direction in house coordinates: see bearingToDirection() in src/main.js.
-const [nx, nz] = WALL_NORMALS[entranceWall()];
-function sunAt(day, minutes) {
-  const { elevation, azimuth } = sunPosition(localToDate(YEAR, day, minutes));
-  const a = ((azimuth - HOUSE.entranceBearing) * Math.PI) / 180;
-  const e = (elevation * Math.PI) / 180;
-  const h = Math.cos(e);
-  return {
-    minutes, elevation, azimuth,
-    direction: [h * (nx * Math.cos(a) - nz * Math.sin(a)), Math.sin(e), h * (nx * Math.sin(a) + nz * Math.cos(a))],
-  };
-}
 const sunFrames = SUN_DAY.duration * FPS;
 const sunDay = [];
 for (let f = 0; f <= sunFrames; f++) {
@@ -125,6 +112,7 @@ const lamps = levels().flatMap((level) => (HOUSE.zones[level.name] ?? [])
   })));
 
 const outer = outerDimensions();
+const [nx, nz] = WALL_NORMALS[entranceWall()];
 const right = [nz, -nx]; // "right", facing the entrance from outside
 const pitch = Math.abs(right[0]) * outer.length + Math.abs(right[1]) * outer.width;
 // Every other house is mirrored along the row, as in src/main.js.

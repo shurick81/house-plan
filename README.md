@@ -44,6 +44,7 @@ Two pages share one description of the house:
 - `src/photo-view.js`: where each of the seller's photos was taken from
 - `src/compare.js`: the slider between the Blender render and the photo (`public/views/<view>-render.jpg` and `-photo.jpg`). Views are named after their camera, as in `ground-kitchen_u099_v687_h114_t026`: cm from the left wall (u), from the garden wall (v) and above the floor (h), and degrees clockwise from the garden direction (t)
 - `src/timeline.js`: the play/pause and scrub bar
+- `src/camera-link.js`: links to an exact camera view (the "Copy view" button)
 - `src/sun.js`: the sun's position in Stockholm for a date and local time (Swedish summer time included)
 - `src/style.css`: styles
 
@@ -60,6 +61,7 @@ Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for t
 - `blender/house.py`: builds the scene, materials and animation
 - `blender/stills.py`: three realistic stills of the living room (about 3 minutes): `blender -b blender/house.blend -P blender/stills.py`
 - `blender/photo-match.py`: the render for the photo comparison (under 2 minutes): `blender -b blender/house.blend -P blender/photo-match.py -- kitchen` (or another view in `src/photo-view.js`)
+- `blender/view.js`, `blender/view.py`: renders the exact view in a link copied from the 3D page, with its date and time: `npm run blender:view -- "<link>"` (the quotes matter). Writes to `blender/views/`.
 - `blender/render.sh`: renders the frames in parallel and makes the video
 
 ## Iterations
@@ -99,3 +101,4 @@ Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for t
 33. The boxed-in beam (Takbalk) over the island, with its light track and three spotlights, read off the seller's kitchen photo and scaled by the measured island: ≈38 cm wide, underside ≈2.11 m above the floor. Past the hood it gets thinner and runs to the garden wall. Its hall end isn't in the photo; it's assumed to stop at the wardrobe. The spotlights really light the island in 3D (on the web page, brighter than in reality, so they show by day). The plan shows it dashed.
 34. Photo comparison on the 3D page. The tour (now 56 seconds) backs up to where the seller's kitchen photo was taken, pauses, and a slider fades between a Blender render and the photo. "Compare with a real photo" goes straight there. The camera was worked out from points in the photo: 0.99 m from the left wall, 6.87 m from the garden wall, 1.14 m up, level, 25.6° to the right of the garden direction, 81° × 60° view. For this render only, the walls and ceiling are painted as in the photo.
 35. Three more of the seller's photos to compare with: the living room and kitchen from the hall, the kitchen island, and the sofa wall. The tour (now 61 seconds) pauses at each, and "Compare with a real photo" goes to the next one. The cameras were worked out as for the kitchen photo and agree with the model to about 3–5 pixels (median) in 3000 pixel wide photos. They're good to roughly 10 cm, because some depths rest on unmeasured details (the island's toe-kick, ceiling joints).
+36. The sun controls on the 3D page are hidden behind a sun icon. "Copy view", next to the timeline, copies a link to the exact view at any moment, also while the tour plays: camera position and direction, lens, and the sun's date and time. Opening the link shows that view, and `npm run blender:view` renders it in Blender.

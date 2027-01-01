@@ -614,6 +614,13 @@ export function zoneToHouse(u, v, house = HOUSE) {
   return [nx * a + rx * b, nz * a + rz * b];
 }
 
+// The other way around: the floor plans' u and v for a point in house coordinates.
+export function houseToZone(x, z, house = HOUSE) {
+  const [nx, nz] = WALL_NORMALS[entranceWall(house)];
+  const [x0, z0] = zoneToHouse(0, 0, house);
+  return [nz * (x - x0) - nx * (z - z0), nx * (x - x0) + nz * (z - z0)];
+}
+
 // Floor area of a level: the inside footprint minus any recesses on it
 // (the recess plus its side walls, from the outer wall's inner face back).
 export function floorArea(level, house = HOUSE) {

@@ -1,6 +1,9 @@
 // Where the sun is in the sky, for a place, a day of the year and a local
 // clock time. Uses the NOAA approximation (good to well under a degree).
 
+import { HOUSE, WALL_NORMALS, entranceWall } from './house-data.js';
+
+export const YEAR = 2026;
 export const STOCKHOLM = { latitude: 59.3293, longitude: 18.0686 };
 
 const RAD = Math.PI / 180;
@@ -60,4 +63,19 @@ export function sunPosition(date, { latitude, longitude } = STOCKHOLM) {
   );
   const azimuth = (azimuthFromSouth / RAD + 180 + 360) % 360;
   return { elevation, azimuth };
+}
+
+// The sun for a day of the year and local minutes, with its direction as
+// [x, y, z] in house coordinates. The entrance wall's outward normal points at
+// HOUSE.entranceBearing; bearings turn clockwise seen from above, which in
+// scene terms is from +X toward +Z.
+export function sunAt(day, minutes) {
+  const [nx, nz] = WALL_NORMALS[entranceWall()];
+  const { elevation, azimuth } = sunPosition(localToDate(YEAR, day, minutes));
+  const a = (azimuth - HOUSE.entranceBearing) * RAD;
+  const h = Math.cos(elevation * RAD);
+  return {
+    minutes, elevation, azimuth,
+    direction: [h * (nx * Math.cos(a) - nz * Math.sin(a)), Math.sin(elevation * RAD), h * (nx * Math.sin(a) + nz * Math.cos(a))],
+  };
 }

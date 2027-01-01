@@ -7,12 +7,12 @@ import { cameraPoseAt, photoLensAt, PHOTO_STOPS, TOUR_DURATION } from './tour.js
 import { photoFov } from './photo-view.js';
 import { createCompare } from './compare.js';
 import { createTimeline } from './timeline.js';
-import { localToDate, sunPosition, utcOffsetHours } from './sun.js';
+import { cameraHash, linkPose, parseCameraLink } from './camera-link.js';
+import { YEAR, localToDate, sunAt, utcOffsetHours } from './sun.js';
 
 // The row of terraced houses (radhus): how many neighbours are attached on
 // each side, as seen standing outside facing the entrance.
 const ROW = { right: 11, left: 2 };
-const YEAR = 2026;
 const SUN_DEFAULT = { day: 91, minutes: 10 * 60 }; // 1 April, 10:00
 const SUN_INTENSITY = 2.5;
 const AMBIENT_SHARE = 0.1; // ambient light is 10% of the sun
@@ -116,14 +116,6 @@ const sunBall = new THREE.Mesh(
 );
 scene.add(sunBall);
 
-// A compass bearing as a horizontal scene direction. The entrance wall's
-// outward normal points at HOUSE.entranceBearing; bearings turn clockwise
-// seen from above, which in scene terms is from +X toward +Z.
-function bearingToDirection(bearing) {
-  const a = ((bearing - HOUSE.entranceBearing) * Math.PI) / 180;
-  return new THREE.Vector3(nx * Math.cos(a) - nz * Math.sin(a), 0, nx * Math.sin(a) + nz * Math.cos(a));
-}
-
 const NIGHT_SKY = new THREE.Color(0x0d1426);
 const DAY_SKY = new THREE.Color(0xbfd5ea);
 const WARM_SUN = new THREE.Color(0xffb06a);
@@ -133,13 +125,9 @@ const sunDirection = new THREE.Vector3();
 let sunState = { elevation: 0, azimuth: 0 };
 
 function updateSun(day, minutes) {
-  const position = sunPosition(localToDate(YEAR, day, minutes));
+  const position = sunAt(day, minutes);
   sunState = position;
-  const el = (position.elevation * Math.PI) / 180;
-  sunDirection
-    .copy(bearingToDirection(position.azimuth))
-    .multiplyScalar(Math.cos(el))
-    .setY(Math.sin(el));
+  sunDirection.fromArray(position.direction);
 
   sun.position.copy(rowCenter).addScaledVector(sunDirection, sunLightDistance);
   // Fade the sun in and out around the horizon, warmer when it's low.
@@ -185,6 +173,21 @@ daySlider.value = String(SUN_DEFAULT.day);
 timeSlider.addEventListener('input', onSunInput);
 daySlider.addEventListener('input', onSunInput);
 onSunInput();
+
+// The controls stay hidden behind the sun icon until asked for.
+const sunToggle = document.getElementById('sun-toggle');
+const sunPanel = document.getElementById('sun-panel');
+function showSunPanel(show) {
+  sunPanel.hidden = !show;
+  sunToggle.setAttribute('aria-expanded', String(show));
+}
+sunToggle.addEventListener('click', () => {
+  showSunPanel(sunPanel.hidden);
+  sunToggle.blur();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') showSunPanel(false);
+});
 
 // --- Tour timeline ------------------------------------------------------------
 // It pauses where each of the seller's photos was taken, with the photo on top.
@@ -250,6 +253,59 @@ lookButton.addEventListener('click', () => {
   lookButton.blur();
 });
 
+// --- Links to a view ------------------------------------------------------------
+// "Copy view" copies a link to what's on screen at that moment, also while the
+// tour plays. blender/view.js renders the same view from it.
+const copyButton = document.getElementById('copy-view');
+const copyLabel = document.getElementById('copy-view-label');
+let copyReset;
+copyButton.addEventListener('click', async () => {
+  copyButton.blur();
+  const hash = cameraHash(camera.position, camera.getWorldDirection(new THREE.Vector3()), {
+    fov: camera.fov,
+    aspect: camera.aspect,
+    near: camera.near,
+    orbit: camera.position.distanceTo(controls.target),
+    day: Number(daySlider.value),
+    time: Number(timeSlider.value),
+    t: timeline.time,
+  });
+  const link = location.href.split('#')[0] + hash;
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch {
+    window.prompt('Copy this link to the view:', link); // no clipboard access
+    return;
+  }
+  copyButton.classList.add('copied');
+  copyLabel.textContent = 'Link copied';
+  clearTimeout(copyReset);
+  copyReset = setTimeout(() => {
+    copyButton.classList.remove('copied');
+    copyLabel.textContent = 'Copy view';
+  }, 2000);
+});
+
+function openLink() {
+  const view = parseCameraLink(location.hash);
+  if (!view) return;
+  daySlider.value = String(view.day);
+  timeSlider.value = String(view.time);
+  onSunInput();
+  compareClosed = true; // show the 3D view, also where a photo was taken
+  timeline.seek(view.t);
+  compareClosed = true; // seeking away from a photo clears it
+  compare.show(null);
+  const { position, target } = linkPose(view);
+  camera.position.fromArray(position);
+  controls.target.fromArray(target);
+  camera.lookAt(controls.target);
+  setLens({ view, amount: 1 }); // the whole linked view, whatever this window's shape
+  // The address would go stale as soon as the camera moves.
+  history.replaceState(null, '', location.pathname + location.search);
+}
+window.addEventListener('hashchange', openLink);
+
 // Resize to the viewport area above the timeline.
 function resize() {
   const { clientWidth: w, clientHeight: h } = container;
@@ -260,6 +316,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+openLink();
 
 // Dimension labels are drawn on top of everything, so hide each one when a
 // house is between it and the camera.
