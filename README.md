@@ -155,3 +155,6 @@ Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for t
     - The upper floor's ceiling is now 2.4 m high instead of 3.3, read off the same photo (within about 5 cm), not measured. So the inside height is 5.1 m instead of 6, and the whole roof is 0.9 m lower: the ridge is at ≈9.68 m.
     - Different in the model, not changed yet: the balcony door's lower part is a solid white panel; the model's door is glazed all the way down.
     - Not modelled: the radiator, curtains, ceiling joints, lamps, pictures and furniture.
+57. Sovrum 2 from the garden wall, back toward the landing and the Allrum, from the seller's photo: the tour's last stop (now 98 seconds), after the balcony door, and under "Compare with a real photo". The photo had been cropped off centre, so the lens in its metadata (20 mm) doesn't apply. The lens and camera were worked out from the back wall's corners, the ceiling's edges, the baseboard and two pictures that are also in the photo of note 56, and the photo is cropped around the lens's axis. By eye, the room's corners and the doorway agree with the render within a few cm.
+    - Different in the model, not changed yet: the Allrum's windows, seen through the doorway, are further to the left in the photo.
+    - Not modelled: the door and its frame, the mouldings, lamps, pictures and furniture.

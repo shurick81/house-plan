@@ -253,6 +253,22 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The same room from the garden wall, toward the landing. The photo was cropped off
+  // centre, so its metadata's 20 mm doesn't apply: public/views has it cropped again,
+  // around the lens axis. From the back wall's corners, the ceiling's edges and a joint,
+  // the right wall's baseboard, and two pictures located from the 'bedroom' photo.
+  bedroomBack: {
+    floor: 'upper',
+    room: 'sovrum2',
+    title: 'bedroom 2 toward the landing',
+    u: 4.046,
+    v: 0.384,
+    height: 1.028,
+    turn: 180,
+    fov: 52.45,
+    aspect: 1.5,
+    exposure: 5.2,
+  },
 };
 export const PHOTO_VIEWS = Object.fromEntries(
   Object.entries(VIEWS).map(([key, view]) => [key, { near: 0.05, pitch: 0, ...view, key, name: viewName(view) }])

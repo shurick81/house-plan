@@ -124,6 +124,8 @@ const WALKS = [
     points: [{ p: upper(3.95, 3.3), speed: 1.1 }],
     looks: [at(5.0, 0, UPSTAIRS + 1.3), at(4.3, 0, UPSTAIRS + 1.2)],
   },
+  // To the balcony door, and turn around to look back through the room.
+  { points: [{ p: upper(4.03, 1.6), speed: 1.0 }], photo: 'bedroomBack', speed: 0.8 },
 ];
 
 // --- The walks as keys over time ----------------------------------------------
