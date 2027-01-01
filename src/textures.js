@@ -58,12 +58,12 @@ const PATTERNS = {
     };
   },
 
-  tiles({ size: [w, h], tile: [tw, th], grout, mottle = 0, stagger, diagonal }, rand) {
+  tiles({ size: [w, h], tile: [tw, th], offset: [ox, oy] = [0, 0], grout, mottle = 0, stagger, diagonal }, rand) {
     const tones = Array.from({ length: 64 }, rand);
     const cloud = noise(18, 18, rand);
     const speck = noise(90, 90, rand);
     return (x, y) => {
-      let [p, q] = diagonal ? [(x + y) / Math.SQRT2, (x - y) / Math.SQRT2] : [x, y];
+      let [p, q] = diagonal ? [(x + y) / Math.SQRT2, (x - y) / Math.SQRT2] : [x - ox, y - oy];
       if (stagger && mod(Math.floor(p / tw), 2)) q += th / 2;
       const [i, j] = [Math.floor(p / tw), Math.floor(q / th)];
       const edge = Math.min(p - i * tw, (i + 1) * tw - p, q - j * th, (j + 1) * th - q);

@@ -5,7 +5,7 @@ import {
 import { PHOTO_VIEWS, photoPose } from './photo-view.js';
 
 // The camera tour: from outside, through the entrance, around the living room
-// and kitchen, up the stairs, then the family room and both bedrooms.
+// and kitchen, up the stairs, then the family room, the bathroom and both bedrooms.
 //
 // It's a list of `stops` (stand still and look around) with a walk to each.
 // Points are in the floor plans' frame: u from the left wall, v from the
@@ -100,10 +100,14 @@ const WALKS = [
     ],
     looks: [at(4.2, 10.77, UPSTAIRS + 1.4), at(1.8, 10.77, UPSTAIRS + 1.4), at(0, 9.0, UPSTAIRS + 1.3), at(3.1, 6, UPSTAIRS + 1.5)],
   },
+  { // in through the bathroom's doorway, from the landing
+    points: [{ p: upper(3.12, 7.4), speed: 1.2 }, { p: upper(3.0, 6.75), speed: 1.0 }],
+    photo: 'bath',
+    speed: 0.7,
+  },
   {
     points: [
-      { p: upper(3.12, 7.4), speed: 1.2 },
-      { p: upper(3.1, 6.0), speed: 1.3 },
+      { p: upper(3.0, 6.1), speed: 0.9 },
       { p: upper(2.72, 5.0), speed: 1.2 },
       { p: upper(2.62, 4.29), speed: 1.1 },
       { p: upper(2.3, 3.2), speed: 1.1 },

@@ -40,6 +40,7 @@ export const FIXTURE_MATERIALS = {
   beech: { color: 0xd8b88c, roughness: 0.45, metalness: 0 }, // the laundry's worktops
   'grey-front': { color: 0xb4b5bb, roughness: 0.45, metalness: 0 }, // the laundry's cabinets
   'black-metal': { color: 0x1d1c1c, roughness: 0.5, metalness: 0.3 }, // the handles on the island's living-room side
+  'clear-glass': { color: 0xfafdfc, roughness: 0.02, metalness: 0, opacity: 0.16 }, // the shower's doors
   concrete: { color: 0xa9a59e, roughness: 0.9, metalness: 0 },
 };
 
@@ -65,6 +66,11 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'laundry-bench') return laundryBenchParts(f);
   if (f.build === 'plain-cabinets') return plainCabinetParts(f);
   if (f.build === 'washing-machine') return washingMachineParts(f);
+  if (f.build === 'lowered-ceiling') return loweredCeilingParts(f);
+  if (f.build === 'vanity') return vanityParts(f);
+  if (f.build === 'towel-rail') return towelRailParts(f);
+  if (f.build === 'shower') return showerParts(f);
+  if (f.build === 'pipes') return pipesParts(f);
   return null;
 }
 
@@ -391,6 +397,217 @@ function wallSpotsParts(f) {
     parts.push({ name: 'spot-light', light: [u, s, h - 0.05], aim: [aim[0], s + (aim[1] - s) * 0.5, 0], beam });
     parts.push({ name: 'outline', plan: 'lamp', box: [u - 0.03, s - 0.03, u + 0.03, s + 0.03] });
   }
+  return parts;
+}
+
+// A smooth curve through points (Catmull-Rom), as a finer list of points.
+const smoothLine = (points, n = 6) => points.slice(1).flatMap((c, i) => {
+  const [a, b, d] = [points[Math.max(0, i - 1)], points[i], points[Math.min(points.length - 1, i + 2)]];
+  return steps(n, 0, 1, (t) => b.map((x, k) => x + (t * (c[k] - a[k]
+    + t * (2 * a[k] - 5 * x + 4 * c[k] - d[k] + t * (3 * (x - c[k]) + d[k] - a[k])))) / 2)).slice(i ? 1 : 0);
+});
+
+// A pipe through `points` with round bends, as straight and bent tubes (one long
+// tube would cut the bends' corners on the 3D page).
+function bentPipe(name, material, points, radius, bend) {
+  const toward = (a, b, d) => {
+    const length = Math.hypot(...a.map((x, k) => b[k] - x));
+    return a.map((x, k) => x + ((b[k] - x) * Math.min(d, length / 2)) / length);
+  };
+  const tubes = [];
+  let from = points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const at = points[i];
+    const [a, b] = [toward(at, points[i - 1], bend), toward(at, points[i + 1], bend)];
+    tubes.push([from, a]);
+    // A quarter circle when the corner is square.
+    tubes.push(steps(8, 0, Math.PI / 2, (t) => at.map((x, k) => x + (a[k] - x) * (1 - Math.sin(t)) + (b[k] - x) * (1 - Math.cos(t)))));
+    from = b;
+  }
+  tubes.push([from, points.at(-1)]);
+  return tubes.map((tube) => ({ name, material, tube, radius }));
+}
+
+// A ceiling below the storey's own, with round spotlights set into it.
+function loweredCeilingParts({ rect: [u0, v0, u1, v1], bottom, spots, light, beam }) {
+  const e = 0.004; // clear of the walls' finish
+  const parts = [{ name: 'ceiling', material: 'paint', box: [u0 + e, v0 + e, u1 - e, v1 - e], y: [bottom, bottom + 0.02], seamless: true }];
+  for (const [u, v] of spots) {
+    parts.push({ name: 'spot-ring', material: 'steel', cylinder: [u, v], y: [bottom - 0.004, bottom], radius: 0.04, topRadius: 0.042 });
+    parts.push({ name: 'spot-bulb', material: 'bulb', cylinder: [u, v], y: [bottom - 0.006, bottom - 0.004], radius: 0.027, topRadius: 0.027 });
+    parts.push({ name: 'outline', plan: 'lamp', box: [u - 0.03, v - 0.03, u + 0.03, v + 0.03] });
+  }
+  parts.push({ name: 'spot-light', light: [...light, bottom - 0.02], beam });
+  return parts;
+}
+
+// A washbasin on a cabinet against the garden wall, and the mirror above it.
+function vanityParts(f) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { height: top, rim, bowl, tap, cabinet, mirror } = f;
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y, seamless: true });
+  // A rectangle with round corners (`back` ones, then `front` ones), `inset` all around.
+  const rounded = ([a0, b0, a1, b1], h, inset, back, front) => [
+    [a0, b0, back, Math.PI], [a1, b0, back, -Math.PI / 2], [a1, b1, front, 0], [a0, b1, front, Math.PI / 2],
+  ].flatMap(([a, b, r, angle]) => {
+    const [cu, cv] = [a === a0 ? a + inset + r : a - inset - r, b === b0 ? b + inset + r : b - inset - r];
+    return steps(6, angle, angle + Math.PI / 2, (t) => [cu + Math.cos(t) * r, cv + Math.sin(t) * r, h]);
+  });
+  const outer = (h, inset = 0) => rounded(f.rect, h, inset, 0.004, 0.03);
+  const inner = (h, inset) => rounded(bowl.rect, h, inset, 0.04, 0.04);
+  const low = top - bowl.depth;
+  const under = top - rim;
+  parts.push({
+    name: 'basin', material: 'porcelain',
+    rings: [
+      outer(under, 0.01), outer(under + 0.01), outer(top - 0.006), outer(top, 0.006),
+      inner(top, 0), inner(top - 0.008, 0.005), inner(low + 0.03, 0.018), inner(low + 0.006, 0.03), inner(low, 0.05),
+    ],
+  });
+  const [bu, bv] = [(bowl.rect[0] + bowl.rect[2]) / 2, (bowl.rect[1] + bowl.rect[3]) / 2];
+  parts.push({ name: 'basin-drain', material: 'steel', cylinder: [bu, bv], y: [low, low + 0.003], radius: 0.02, topRadius: 0.02 });
+
+  // The cabinet stops under the bowl's bottom, which hangs into it.
+  const { bottom, inset, split } = cabinet;
+  const [c0, c1, face] = [u0 + inset, u1 - inset, v1 - inset];
+  const doorTop = under - 0.004;
+  add('cabinet', 'appliance', [c0, v0, c1, face - FRONT], [bottom, low - 0.01]);
+  for (const [a, b, at] of [[c0, split - GAP / 2, split - 0.055], [split + GAP / 2, c1, split + 0.055]]) {
+    add('door', 'appliance', [a, face - FRONT, b, face], [bottom, doorTop]);
+    add('tab', 'steel', [at - 0.03, face, at + 0.03, face + 0.012], [doorTop - 0.018, doorTop - 0.015]);
+  }
+  add('side', 'appliance', [c0, v0, c0 + 0.016, face - FRONT], [low - 0.01, under]);
+  add('side', 'appliance', [c1 - 0.016, v0, c1, face - FRONT], [low - 0.01, under]);
+
+  // Tap: a body, a spout over the bowl and a lever on top, turned to the left.
+  const [tu, tv] = tap.at;
+  const cylinder = (name, y, r0, r1) => parts.push({ name, material: 'steel', cylinder: tap.at, y: y.map((h) => top + h), radius: r0, topRadius: r1 });
+  const tube = (name, points, radius) => parts.push({ name, material: 'steel', tube: points, radius });
+  cylinder('tap-body', [0, 0.075], 0.023, 0.019);
+  cylinder('tap-head', [0.078, 0.115], 0.02, 0.02);
+  tube('tap-spout', [[tu, tv, top + 0.04], [tu, tv + tap.reach * 0.6, top + 0.066], [tu, tv + tap.reach, top + 0.06]], 0.011);
+  tube('tap-lever', [[tu, tv, top + 0.1], [tu - 0.06, tv + 0.065, top + 0.113]], 0.005);
+
+  const [m0, m1] = mirror.u;
+  add('mirror-back', 'steel', [m0 + 0.01, v0, m1 - 0.01, v0 + 0.012], [mirror.y[0] + 0.01, mirror.y[1] - 0.01]);
+  add('mirror', 'mirror', [m0, v0 + 0.012, m1, v0 + 0.018], mirror.y);
+
+  const outline = (plan, ring) => parts.push({ name: 'outline', plan, outline: ring.map(([u, v]) => [u, v]) });
+  outline('body', outer(top));
+  outline('solid', inner(top, 0));
+  return parts;
+}
+
+// A towel rail on the left wall: one pipe going back and forth, an upright one
+// from its top back down, and two valves.
+function towelRailParts({ rect, radius, riser, loops: [near, far], levels, valve, brackets }) {
+  const u = (rect[0] + rect[2]) / 2;
+  const parts = bentPipe('rail', 'steel', [[u, riser, valve], [u, riser, levels[0]], [u, far - 0.1, levels[0]]], radius, 0.05);
+  const tube = (points, r = radius) => parts.push({ name: 'rail', material: 'steel', tube: points, radius: r });
+  levels.slice(1).forEach((h, i) => {
+    const above = levels[i];
+    const r = (above - h) / 2;
+    const out = i % 2 === 0; // the bend at the far end, or at the one by the upright pipe
+    const centre = out ? far - r : near + r;
+    tube(steps(12, Math.PI / 2, -Math.PI / 2, (a) => [u, centre + (out ? 1 : -1) * Math.cos(a) * r, h + r + Math.sin(a) * r]));
+    const last = i === levels.length - 2;
+    const next = last ? riser + 0.04 : out ? near + (h - levels[i + 2]) / 2 : far - (h - levels[i + 2]) / 2;
+    tube([[u, centre, h], [u, next, h]]);
+  });
+  tube([[u, far - (levels[0] - levels[1]) / 2, levels[0]], [u, far - 0.1, levels[0]]]);
+  tube([[u, riser + 0.04, levels.at(-1)], [u, riser + 0.04, valve]]);
+  for (const v of [riser, riser + 0.04]) parts.push({ name: 'valve', material: 'steel', cylinder: [u, v], y: [valve - 0.02, valve + 0.01], radius: 0.015, topRadius: 0.015 });
+  for (const [v, h] of brackets) tube([[0, v, h], [u, v, h]], 0.008);
+  parts.push({ name: 'outline', plan: 'solid', box: rect });
+  return parts;
+}
+
+// A corner shower: curved glass doors, a mixer with an overhead and a hand
+// shower on an upright pipe, wire baskets in the corner, and the floor's drain.
+function showerParts(f) {
+  const { doors, glass, pipe: [pu, pv], mixer, slider, dish, head, hand, baskets, drain } = f;
+  const [, , , corner] = f.rect; // v of the entrance wall; the other one is u = 0
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y, seamless: true });
+  const tube = (name, points, radius, material = 'steel') => parts.push({ name, material, tube: points, radius });
+  const disc = (name, at, y, radius, topRadius = radius, material = 'steel') => parts.push({ name, material, cylinder: at, y, radius, topRadius });
+
+  for (const { from, to, bulge } of doors) {
+    const [du, dv] = [to[0] - from[0], to[1] - from[1]];
+    const length = Math.hypot(du, dv);
+    // Square to the door, away from the corner.
+    const sign = dv * from[0] - du * from[1] + du * corner > 0 ? 1 : -1;
+    const [nu, nv] = [(dv / length) * sign, (-du / length) * sign];
+    const at = (t, d) => {
+      const out = bulge * 4 * t * (1 - t) + d;
+      return [from[0] + du * t + nu * out, from[1] + dv * t + nv * out];
+    };
+    const th = 0.003; // half the glass's thickness
+    const [y0, y1] = glass;
+    parts.push({
+      name: 'glass', material: 'clear-glass',
+      rings: steps(20, 0, 1, (t) => [[...at(t, -th), y0], [...at(t, th), y0], [...at(t, th), y1], [...at(t, -th), y1]]),
+    });
+    disc('post', from, [0.005, y1 + 0.01], 0.022);
+    disc('edge', to, [y0, y1], 0.007);
+    parts.push({ name: 'outline', plan: 'solid', outline: [...steps(20, 0, 1, (t) => at(t, -0.008)), ...steps(20, 1, 0, (t) => at(t, 0.008))] });
+  }
+  // The profiles that hold the posts to the walls.
+  const [a, b] = doors.map((d) => d.from);
+  add('profile', 'steel', [0, a[1] - 0.02, a[0], a[1] + 0.02], [0.005, glass[1]]);
+  add('profile', 'steel', [b[0] - 0.02, b[1], b[0] + 0.02, corner], [0.005, glass[1]]);
+
+  const [hu, hv] = head.at;
+  const neck = head.h + 0.025;
+  parts.push(...bentPipe('riser', 'steel', [[pu, pv, mixer.h], [pu, pv, neck + 0.06], [hu, hv, neck + 0.06], [hu, hv, neck]], 0.01, 0.05));
+  disc('head', head.at, [head.h, neck], head.radius, head.radius * 0.96);
+  tube('mixer', [[pu + 0.01, mixer.v[0], mixer.h], [pu + 0.01, mixer.v[1], mixer.h]], 0.022);
+  for (const v of mixer.v) tube('mixer-pipe', [[0, v + (pv - v) * 0.45, mixer.h], [pu, v + (pv - v) * 0.45, mixer.h]], 0.016);
+  tube('bracket', [[0, pv, slider + 0.06], [pu, pv, slider + 0.06]], 0.01);
+  disc('dish', [pu + 0.02, pv], [dish - 0.012, dish], 0.045, 0.062);
+  tube('slider', [[pu + 0.01, pv + 0.04, slider], [pu + 0.01, hand.at[1], slider]], 0.014);
+
+  // The hand shower leans out from the slider; its face is black.
+  const grip = [pu + 0.01, hand.at[1], slider - 0.02];
+  const face = [hand.at[0], hand.at[1], hand.h];
+  tube('hand-grip', [grip, face], 0.012);
+  tube('hand-head', [[face[0] - 0.01, face[1], face[2] + 0.004], [face[0] + 0.012, face[1], face[2] - 0.004]], 0.042);
+  tube('hand-face', [[face[0] + 0.014, face[1], face[2] - 0.005], [face[0] + 0.02, face[1], face[2] - 0.007]], 0.038, 'dark');
+  tube('hose', smoothLine([
+    [pu + 0.02, pv, mixer.h - 0.02], [pu + 0.03, pv + 0.035, mixer.h - 0.12], [pu + 0.035, pv + 0.02, mixer.h - 0.23],
+    [pu + 0.04, pv - 0.045, mixer.h - 0.264], [pu + 0.04, pv - 0.105, mixer.h - 0.2], [pu + 0.04, pv - 0.1, mixer.h - 0.08],
+    [pu + 0.035, pv - 0.045, mixer.h + 0.1], [pu + 0.03, pv - 0.03, mixer.h + 0.35], grip,
+  ]), 0.007);
+
+  const r = 0.26; // from the corner to the baskets' ends
+  for (const h of baskets) {
+    for (const up of [0, 0.045]) {
+      tube('basket', [[0.008, corner - 0.008 - r, h + up], [0.008 + r, corner - 0.008, h + up]], 0.0025);
+    }
+    for (const t of [0.2, 0.4, 0.6, 0.8]) tube('basket', [[0.008, corner - 0.008 - r * (1 - t), h], [0.008 + r * t, corner - 0.008 - r * (1 - t), h]], 0.002);
+  }
+
+  // The drain, flush with the floor.
+  const { at: [du, dv], half } = drain;
+  const d = half * Math.SQRT2;
+  const square = (k) => [[du - d * k, dv], [du, dv - d * k], [du + d * k, dv], [du, dv + d * k]];
+  parts.push({ name: 'drain', material: 'steel', rings: [0, FLOOR + 0.002].map((h) => square(1).map((q) => [...q, h])) });
+  const hole = (radius, count) => steps(count - 1, 0, 2 * Math.PI * (1 - 1 / count), (t) =>
+    disc('drain-hole', [du + Math.cos(t) * radius, dv + Math.sin(t) * radius], [FLOOR + 0.001, FLOOR + 0.0025], 0.004, 0.004, 'dark'));
+  hole(0.022, 6);
+  hole(0.045, 12);
+  hole(0.066, 16);
+  parts.push({ name: 'outline', plan: 'solid', outline: square(1) });
+  return parts;
+}
+
+// Pipes along the walls with their clamps [u0, v0, u1, v1, bottom, top], and a
+// vent: a dark hole in the garden wall.
+function pipesParts({ rect, runs, radius, bend, clamps, vent }) {
+  const parts = runs.flatMap((points) => bentPipe('pipe', 'steel', points, radius, bend));
+  for (const c of clamps) parts.push({ name: 'clamp', material: 'steel', box: c.slice(0, 4), y: c.slice(4), seamless: true });
+  parts.push({ name: 'vent', material: 'dark', box: [vent.u[0], rect[1], vent.u[1], rect[1] + 0.006], y: vent.y, seamless: true });
   return parts;
 }
 

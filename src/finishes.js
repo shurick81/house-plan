@@ -18,6 +18,7 @@ export const MATERIALS = {
 // A finish is a plain `color`, or a `pattern` that textures.js draws:
 //   size: how much wall or floor one image covers; pixels: the image's size
 //   colors: dark to light; for tiles, the first one is the grout
+//   offset: how far the tiles' joints are from the wall's u or v = 0, and from the floor
 //   relief: height of the surface's bumps, if it has any
 const OAK = {
   pattern: 'planks', size: [1.05, 2.1], pixels: [512, 1024], strip: 0.07, roughness: 0.4,
@@ -70,9 +71,13 @@ export const FINISHES = {
     pattern: 'tiles', size: [0.8, 0.8], pixels: [512, 512], tile: [0.2, 0.2], grout: 0.004, mottle: 1,
     roughness: 0.5, relief: 0.001, colors: [0x8a8785, 0x433e3e, 0x5f5959],
   },
-  'bath-tiles': {
-    pattern: 'tiles', size: [0.9, 0.8], pixels: [512, 512], tile: [0.3, 0.2], grout: 0.003,
+  'bath-tiles': { // the joints on the left wall are where they are in the seller's photo
+    pattern: 'tiles', size: [0.8, 0.5], pixels: [512, 320], tile: [0.4, 0.25], offset: [0.11, 0.05], grout: 0.003,
     roughness: 0.2, relief: 0.0008, colors: [0xbab5b1, 0xdfdad7, 0xe5e0dd],
+  },
+  'bath-border': { // a low row of cut floor tiles along the walls
+    pattern: 'tiles', size: [0.6, 0.1], pixels: [512, 86], tile: [0.15, 0.05], grout: 0.003, mottle: 0.5,
+    roughness: 0.5, colors: [0x8f8880, 0xa39b93, 0xb5ada6],
   },
   'bath-floor-tiles': { // laid diagonally
     pattern: 'tiles', diagonal: true, size: [0.15 * Math.SQRT2 * 3, 0.15 * Math.SQRT2 * 3], pixels: [512, 512],

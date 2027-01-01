@@ -253,7 +253,23 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
-  // The same room from the garden wall, toward the landing. The photo was cropped off
+  // The wall and floor tiles' joints and the room's corners: median 2 pixels, 8 at most,
+  // in a 3000 pixel wide photo. The photo was cropped off centre, so public/views has it
+  // cropped again, around the lens axis; the lens is the metadata's 20 mm.
+  bath: {
+    floor: 'upper',
+    room: 'bath',
+    title: 'the bathroom',
+    u: 2.451,
+    v: 6.457,
+    height: 0.978,
+    turn: 273.03,
+    fov: 60.04,
+    aspect: 1.5,
+    lamps: true, // it has no window
+    exposure: 5.6,
+  },
+  // Bedroom 2 from the garden wall, toward the landing. The photo was cropped off
   // centre, so its metadata's 20 mm doesn't apply: public/views has it cropped again,
   // around the lens axis. From the back wall's corners, the ceiling's edges and a joint,
   // the right wall's baseboard, and two pictures located from the 'bedroom' photo.

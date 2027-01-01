@@ -248,8 +248,20 @@ export const HOUSE = {
       { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.94, depth: 1.26 }, rects: [[0, 4.35, 1.94, 5.61]], finish: { floor: 'oak-red', walls: 'white' } },
       { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.8, depth: 1.29 }, rects: [[4.26, 4.35, 6.06, 5.64]], finish: { floor: 'oak-red', walls: 'white' } },
       // Bathroom and stairs get the depth left between the closets and the
-      // Allrum; their widths come from the drawing.
-      { name: 'Bad', en: 'Bathroom', rects: [[0, 5.73, 2.07, 7.65]], finish: { floor: 'bath-floor-tiles', walls: 'bath-tiles' } },
+      // Allrum; their widths come from the drawing. The bathroom's 1.95 m is also
+      // what the seller's photo (`bath` in photo-view.js) shows, by its wall tiles.
+      {
+        name: 'Bad',
+        en: 'Bathroom',
+        labelAt: [1.42, 6.72], // clear of the shower and the washbasin
+        lamps: false, // it has its own, see the fixture Badrumstak
+        rects: [[0, 5.72, 2.07, 7.67]],
+        finish: {
+          floor: 'bath-floor-tiles',
+          walls: 'bath-tiles',
+          areas: ['left', 'right', 'garden', 'entrance'].map((side) => ({ side, top: 0.05, finish: 'bath-border' })),
+        },
+      },
       { name: 'Trappa', en: 'Stairs', rects: [[4.26, 5.76, 6.06, 7.65]], finish: { floor: 'oak-red', walls: 'white' } },
       {
         name: 'Hall',
@@ -647,6 +659,107 @@ export const HOUSE = {
         beam: 130, // degrees
       },
     ],
+    // The bathroom, read off the seller's photo (`bath` in photo-view.js), not
+    // measured. The scale is from the wall tiles, taken as 40 × 25 cm; the floor's
+    // then come out at 15.0 cm. What's outside the photo is assumed, as noted.
+    'Upper floor': [
+      {
+        name: 'Badrumstak',
+        en: 'Bathroom ceiling',
+        // Lowered, with spotlights in it. Three are located from their reflections in
+        // two walls, within 10 cm; the one over the shower is assumed.
+        build: 'lowered-ceiling',
+        overhead: true,
+        rect: [0, 5.72, 2.07, 7.67],
+        bottom: 2.21,
+        spots: [[0.41, 6.41], [0.97, 6.39], [0.89, 7.18], [0.41, 7.18]],
+        // One light stands in for all of them, to keep the 3D page fast.
+        light: [1.0, 6.75],
+        beam: 160, // degrees
+      },
+      {
+        name: 'Toalett',
+        en: 'Bathroom toilet',
+        // Against the garden wall, like the one downstairs.
+        build: 'toilet',
+        rect: [0.24, 5.72, 0.62, 6.425],
+        height: 0.79,
+        rim: 0.385,
+        lid: { from: 0.27, thickness: 0.035 },
+        cistern: { depth: [0.255, 0.225], width: [0.37, 0.33] },
+      },
+      {
+        name: 'Kommod',
+        en: 'Bathroom washbasin',
+        // A washbasin on a cabinet with two doors, and a mirror above it. The
+        // cabinet's underside and the mirror's right and top edges are assumed.
+        build: 'vanity',
+        rect: [1.32, 5.72, 2.01, 6.072],
+        height: 0.83,
+        rim: 0.085, // height of the porcelain's front
+        bowl: { rect: [1.47, 5.835, 1.965, 6.04], depth: 0.11 },
+        tap: { at: [1.77, 5.78], reach: 0.11 },
+        cabinet: { bottom: 0.25, inset: 0.02, split: 1.66 }, // `split`: u where the doors meet
+        mirror: { u: [1.55, 1.99], y: [1.27, 1.95] },
+      },
+      {
+        name: 'Handdukstork',
+        en: 'Towel rail',
+        // One bent pipe on the left wall, heated by water.
+        build: 'towel-rail',
+        overhead: true, // only its outline on the plan, without a label
+        rect: [0.068, 5.85, 0.092, 6.374],
+        radius: 0.012,
+        riser: 5.85, // v of the upright pipe
+        loops: [5.897, 6.374], // v of the bends' far ends
+        levels: [1.689, 1.552, 1.422, 1.288, 1.161, 1.032],
+        valve: 0.99, // height of the pipes' lower ends
+        brackets: [[5.9, 1.63], [6.33, 1.63], [6.33, 1.1]],
+      },
+      {
+        name: 'Dusch',
+        en: 'Shower',
+        // In the corner: two curved glass doors, folded in as in the photo.
+        // `doors`: from the post on the wall to the free end, bulging by `bulge`.
+        build: 'shower',
+        overhead: true, // only its outline on the plan, without a label
+        rect: [0, 6.83, 0.86, 7.67],
+        doors: [
+          { from: [0.07, 6.84], to: [0.225, 7.485], bulge: 0.12 },
+          { from: [0.83, 7.6], to: [0.24, 7.505], bulge: 0.12 }, // its post is outside the photo
+        ],
+        glass: [0.02, 1.87], // bottom and top
+        pipe: [0.06, 7.228], // the upright pipe: u and v
+        mixer: { h: 1.081, v: [7.085, 7.355] },
+        slider: 1.834,
+        dish: 1.364,
+        head: { at: [0.42, 7.22], h: 2.08, radius: 0.1 },
+        hand: { at: [0.13, 7.157], h: 2.006 },
+        baskets: [1.056, 1.25],
+        drain: { at: [0.65, 6.965], half: 0.0955 }, // a square turned 45°, like the floor tiles
+      },
+      {
+        name: 'Badrumsrör',
+        en: 'Bathroom pipes',
+        // Two chromed pipes under the ceiling along three walls, then down behind the
+        // washbasin. Along the entrance wall only the first bit is in the photo.
+        build: 'pipes',
+        overhead: true,
+        rect: [0, 5.72, 2.07, 7.67],
+        radius: 0.0075,
+        bend: 0.06,
+        runs: [
+          [[2.07, 7.63, 2.153], [0.04, 7.63, 2.153], [0.04, 5.76, 2.153], [1.454, 5.76, 2.153], [1.454, 5.76, 0.75]],
+          [[2.07, 7.63, 2.108], [0.04, 7.63, 2.108], [0.04, 5.76, 2.108], [1.418, 5.76, 2.108], [1.418, 5.76, 0.75]],
+        ],
+        clamps: [
+          [0, 7.494, 0.052, 7.512, 2.095, 2.166], [0, 6.875, 0.052, 6.893, 2.095, 2.166],
+          [0, 6.195, 0.052, 6.213, 2.095, 2.166], [0, 5.87, 0.052, 5.888, 2.095, 2.166],
+          [0.5, 5.72, 0.518, 5.772, 2.095, 2.166], [1.405, 5.72, 1.467, 5.772, 1.316, 1.334],
+        ],
+        vent: { u: [0.084, 0.27], y: [2.09, 2.205] }, // a hole in the garden wall, without a grille
+      },
+    ],
   },
   // The stairs, in the u/v frame: a U-shaped stair with winders (wedge-shaped
   // steps) in the turn, as on the seller's drawings. It climbs away from the
@@ -719,7 +832,9 @@ export const HOUSE = {
       [3.4, 4.23, 4.05, 4.35],
       [1.94, 4.6, 2.19, 5.4],
       [4.14, 4.6, 4.26, 5.4],
-      [2.07, 6.2, 2.19, 7.0],
+      // The bathroom's. In the seller's photo its garden side is at v = 6.06 at most,
+      // 15 cm closer to the garden than on the drawing. The width is assumed.
+      [2.07, 6.05, 2.19, 6.85],
       [4.14, 6.65, 4.26, 7.65],
     ],
   },

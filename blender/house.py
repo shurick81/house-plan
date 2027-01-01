@@ -489,6 +489,8 @@ def detailed_fixture(f, coll):
             obj = add_mesh(name, [to_blender(q) for ring in rings for q in ring], faces, mat, coll)
             obj.data.shade_smooth()
             obj.data.set_sharp_from_angle(angle=math.radians(35))
+            if p["material"] == "clear-glass":
+                obj.visible_shadow = False  # the light goes through
         elif "cylinder" in p:
             x, z = p["cylinder"]
             rings = [[(x + r * math.cos(a), y, z + r * math.sin(a)) for a in (math.tau * i / 24 for i in range(24))]

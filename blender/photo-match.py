@@ -58,6 +58,8 @@ for obj in bpy.data.objects:
 for obj in bpy.data.objects:
     if obj.type == "LIGHT" and obj.name.startswith(tuple(VIEW.get("off", []))):
         obj.hide_render = True
+    elif VIEW.get("lamps") and obj.type == "LIGHT" and obj.data.type == "SPOT":
+        obj.data.color = DAYLIGHT
 
 background = tree.nodes["Background"]
 for link in list(background.inputs["Color"].links):

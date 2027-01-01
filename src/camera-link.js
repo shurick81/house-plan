@@ -11,7 +11,7 @@ import { HOUSE, houseToZone, zoneToHouse } from './house-data.js';
 //   day: of the year; time: minutes after midnight in Sweden
 //   t: seconds into the tour
 //   wire: 1 in the wireframe view, otherwise left out
-//   off: the lamps that are switched off, as in kitchen,toilet; left out if none
+//   off: the lamps that are switched off, as in kitchen,bathroom; left out if none
 //     (blender/view.js ignores wire and off)
 const DECIMALS = {
   u: 3, v: 3, h: 3, turn: 2, pitch: 2, fov: 2, aspect: 4, near: 3, orbit: 2, day: 0, time: 0, t: 2,

@@ -95,9 +95,9 @@ const stairs = {
 const slabs = HOUSE.storeys.map((s) => flat(slabOutline(s.name)));
 
 // Ceiling lamps (assumed): one per room, more in large rooms, about 3.5 m apart,
-// and none in closets and niches.
+// and none in closets, niches and rooms with their own (`lamps: false`).
 const lamps = levels().flatMap((level) => (HOUSE.zones[level.name] ?? [])
-  .filter((z) => !z.outside && !(z.en === 'Stairs' && level.name === HOUSE.stairs?.from))
+  .filter((z) => !z.outside && z.lamps !== false && !(z.en === 'Stairs' && level.name === HOUSE.stairs?.from))
   .flatMap((z) => z.rects.filter(([u0, v0, u1, v1]) => Math.min(u1 - u0, v1 - v0) > 0.8).flatMap(([u0, v0, u1, v1]) => {
     const [nu, nv] = [Math.ceil((u1 - u0) / 3.5), Math.ceil((v1 - v0) / 3.5)];
     return Array.from({ length: nu * nv }, (_, i) => {

@@ -124,7 +124,7 @@ const fixtureMaterial = new THREE.MeshStandardMaterial(MATERIALS.fixture);
 // Less metallic than in Blender: with no surroundings to reflect, metal is near black here.
 const partMaterials = Object.fromEntries(
   Object.entries(FIXTURE_MATERIALS).map(([key, m]) => [key, new THREE.MeshStandardMaterial({
-    ...m, metalness: m.metalness * 0.2, transparent: m.opacity !== undefined,
+    ...m, metalness: m.metalness * 0.2, transparent: m.opacity !== undefined, depthWrite: m.opacity === undefined,
   })])
 );
 const stairMaterial = new THREE.MeshStandardMaterial(MATERIALS.pine);
@@ -237,7 +237,7 @@ function createParts(parts, name, floor, house, mat) {
     }
     mesh.name = p.name;
     mesh.receiveShadow = true;
-    mesh.castShadow = p.material !== 'frosted';
+    mesh.castShadow = FIXTURE_MATERIALS[p.material].opacity === undefined;
     g.add(mesh);
     if (p.reflects) g.add(createMirror(p, floor, house));
   }
