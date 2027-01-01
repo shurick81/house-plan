@@ -189,6 +189,22 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The entrance beam, the hall's ceiling corners, the hall floor's edge, the island
+  // and the ceiling's edge along the right wall: median 2 pixels, 20 at most (the
+  // island's garden end), in a 3000 pixel wide photo.
+  across: {
+    floor: 'ground',
+    room: 'living',
+    title: 'the living room, the kitchen island and the hall from the garden wall',
+    u: 3.618,
+    v: 0.777,
+    height: 1.148,
+    turn: 180.59,
+    pitch: -0.21,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
   // The ceiling's edge along the right wall, the stairwell's corners, the lower
   // handrail, the hall floor's edge, the entrance beam and the front door: median 4
   // pixels, 9 at most, in a 3000 pixel wide photo. Except the front door's top, which
