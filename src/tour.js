@@ -62,10 +62,11 @@ const WALKS = [
     ],
     looks: [at(3.6, 0, 1.4), at(1.6, 0, 1.3), at(0.4, 3.2, 1.0)],
   },
+  // Back to the garden wall, to look across the living room at the stairs and the hall.
+  { points: [{ p: ground(3.7, 1.5), speed: 1.2 }], photo: 'stairs', speed: 1.0 },
   {
     points: [
-      { p: ground(3.1, 1.7), speed: 1.2 },
-      { p: ground(1.9, 1.6), speed: 1.2 },
+      { p: ground(1.9, 1.5), speed: 1.2 },
       { p: ground(1.17, 2.6), speed: 1.1 },
       { p: ground(1.15, 4.4), speed: 1.3 },
       { p: ground(1.15, 5.5), speed: 1.3 },
