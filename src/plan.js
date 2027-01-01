@@ -379,8 +379,9 @@ function fixture(f, level) {
     }
     body.append(rect(zoneToHouse(...p.box.slice(0, 2)), zoneToHouse(...p.box.slice(2)), `fixture-detail ${p.plan}`));
   }
-  // Just the dashed outline, or a shape that's easy to recognise and too small for text.
-  if (f.overhead || shaped) return { body, overlay: g };
+  // Just the dashed outline, or a shape that's easy to recognise and too small for text
+  // (unless it has a place for it).
+  if (f.overhead || (shaped && !f.labelRect)) return { body, overlay: g };
   const ms = f.measured ?? {};
   const mark = (key, value) => (ms[key] != null && Math.abs(ms[key] - value) <= 0.02 ? '' : '≈');
   const w = u1 - u0;
@@ -484,6 +485,7 @@ function floorPlan(level) {
   for (const z of zones.filter((z) => !z.outside)) for (const r of z.rects) svg.append(zoneRect(r, 'room'));
   for (const r of HOUSE.open?.[level.name] ?? []) svg.append(zoneRect(r, 'room'));
   for (const r of doorways) svg.append(zoneRect(r, 'room'));
+  for (const p of HOUSE.floors?.[level.name] ?? []) if (p.board) svg.append(zoneRect(p.rect, 'fixture-detail solid'));
   if (HOUSE.stairs) svg.append(stairs(level));
   // Fixture outlines first, then their labels and dimensions on top of all of them.
   const fixtures = (HOUSE.fixtures?.[level.name] ?? []).map((f) => fixture(f, level));

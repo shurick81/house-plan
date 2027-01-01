@@ -73,15 +73,18 @@ const WALKS = [
     photo: 'kitchen',
     speed: 1.0,
   },
+  { points: [], photo: 'laundry', speed: 0.5 }, // turn around in the laundry's doorway
   {
     points: [
+      { p: ground(1.02, 6.75), speed: 0.8 },
       { p: ground(1.15, 6.4), speed: 0.8 },
       { p: ground(1.6, 6.17), speed: 1.0 },
-      { p: ground(2.6, 6.19), speed: 1.2 },
+      { p: ground(2.4, 6.25), speed: 1.2 },
     ],
-    photo: 'hall',
-    speed: 1.0,
+    photo: 'floors', // turn back to look down at the floors
+    speed: 0.8,
   },
+  { points: [], photo: 'hall', speed: 0.6 },
   {
     points: [
       { p: ground(3.75, 6.1), speed: 1.0 },

@@ -121,3 +121,16 @@ Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for t
     - The toilet room moved 8 cm toward the laundry, so that its hall-side wall is 45 cm past the wardrobe's front, as given. The kitchen's end wall moved 4 cm, which makes the tall cabinets fill their run.
     - The front door is white inside with a six-pane window, under a boxed-in beam, and the hall's floor tiles are laid staggered.
     - Not modelled: the toilet room's pine door (inner doors have no leaves yet), the radiator, lamps, and loose furniture.
+45. The laundry from the seller's photo, on both web pages and in Blender, and as a stop of the tour (now 75 seconds) and under "Compare with a real photo". Read off the photo, not measured, scaled by the 2.4 m ceiling:
+    - The room is now ≈1.75 m wide instead of 1.50. The photo shows at least 1.74 m along the window wall, and the seller's drawing ≈1.70. The wall to the toilet room becomes a normal 11 cm instead of 36, and the wardrobe ≈57 cm deep instead of 82. The width needs measuring again.
+    - Along the wall to the hall: a wooden worktop, ≈43 cm deep and 91 cm high, free and narrower at its kitchen end, with 60 + 40 cm of drawers under the rest. Then the washing machine on a stand, ≈54 cm from the window wall.
+    - Along the outer wall: ≈39 cm deep cabinets, 2.11 m high and then, for the last 1.42 m to the window wall, 92 cm high with a worktop. The tall ones' kitchen end isn't in the photo; they're assumed to reach the kitchen wall, as on the drawing.
+    - The window is ≈140 cm wide, 1.43 m above the floor and 6 cm from the outer wall. A curtain hides its top, so its height (65 cm) is a guess.
+    - Not modelled: the radiator, pipes, curtain and loose things.
+46. Where the ground floor's different floors meet, from the owners' video of them, on both web pages and in Blender. Not measured:
+    - Hall tiles and oak parquet: one wide oak board (≈10 cm) along the edge, flush with both. The tiles go further than the hall's walls. Toward the living room the edge runs from the island to the stairs' foot, 5.67 m from the garden wall (two of the seller's photos agree within 1 cm). Toward the kitchen it turns the corner and runs from the middle of the island's end to the wardrobe's wall, so half of the island's end stands on tiles.
+    - Laundry: a wooden threshold in the doorway, with a dark gap toward the parquet and the white tiles right behind it.
+    - Kitchen and dining area: both have parquet, but a low rounded strip separates them, ≈2.3 m from the garden wall. It starts at the cabinets, passes the island's garden end and turns back to it. How far it reaches past the island is judged by eye.
+    - The nook under the stairs: a narrow wooden strip toward the hall, blurred in the video.
+    - Not seen in the video: the borders at the toilet room and the storage room.
+47. That video is a stop of the tour (now 80 seconds) between the laundry and the hall, and under "Compare with a real photo". Its "photo" is a still from the video, turned upright, whose camera was worked out from the island, the tall cabinets and the wardrobe's wall (good to a few cm). "Play video" shows the whole clip, with a face blurred and the sound and location data removed.

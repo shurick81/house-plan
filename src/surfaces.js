@@ -86,25 +86,35 @@ export function finishSurfaces(house = HOUSE) {
     const below = index > 0 ? slabOutline(all[index - 1].name, house) : null;
 
     // Floors and ceilings, leaving out the stairwell.
-    const flat = (finish, [u0, v0, u1, v1], h, outline, up) => {
+    // `turned` patterns run along u instead of v.
+    const flat = (finish, [u0, v0, u1, v1], h, outline, up, turned = false) => {
       const cuts = (k) => outline?.map((p) => p[k]) ?? [];
       pieces([u0, u1], [v0, v1], cuts(0), cuts(1), (a, b, c, d) => {
         if (outline && !insideOutline(outline, (a + b) / 2, (c + d) / 2)) return;
         const uv = [[a, c], [b, c], [b, d], [a, d]];
-        add(finish, uv.map((p) => [...p, h]), uv, [0, 0, up]);
+        add(finish, uv.map((p) => [...p, h]), turned ? uv.map(([p, q]) => [q, p]) : uv, [0, 0, up]);
       });
     };
     const floorY = level.floor + FLOOR_LIFT;
+    // The floors: the room's finish, except where `floors` has another one.
+    const patches = house.floors?.[level.name] ?? [];
+    const ground = (finish, [u0, v0, u1, v1]) => {
+      const cuts = (k) => patches.flatMap((p) => [p.rect[k], p.rect[k + 2]]);
+      pieces([u0, u1], [v0, v1], cuts(0), cuts(1), (a, b, c, d) => {
+        const patch = patches.find((p) => contains(p.rect, (a + b) / 2, (c + d) / 2));
+        flat(patch?.finish ?? finish, [a, c, b, d], floorY, below, 1, patch?.along === 'u');
+      });
+    };
     for (const z of zones) {
       for (const r of z.rects) {
-        flat(z.finish.floor, r, floorY, below, 1);
+        ground(z.finish.floor, r);
         flat(z.finish.ceiling ?? 'ceiling', r, ceiling - WALL_GAP, above, -1);
       }
     }
     // Doorways and open sides take the floor of the first room they touch.
     const touching = ([u0, v0, u1, v1]) => zones.find((z) => z.rects.some((r) =>
       r[0] < u1 + EPS && r[2] > u0 - EPS && r[1] < v1 + EPS && r[3] > v0 - EPS));
-    for (const r of [...doorways, ...open]) flat(touching(r).finish.floor, r, floorY, below, 1);
+    for (const r of [...doorways, ...open]) ground(touching(r).finish.floor, r);
     for (const r of open) flat('ceiling', r, ceiling - WALL_GAP, above, -1);
 
     // Walls: each side of each rectangle, where there's wall beyond it.

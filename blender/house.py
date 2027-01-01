@@ -336,11 +336,11 @@ def door_leaf(name, door, mid, sill, face, place, coll, angle):
     return hinge
 
 
-def window(name, u0, u1, h0, h1, place, coll):
+def window(name, u0, u1, h0, h1, place, coll, bar=True):
     """Frame and pane. The web model leaves windows as plain holes."""
     f, d0, d1 = 0.06, T * 0.45, T * 0.8
     wall_hole = [(u0, u0 + f, h0, h1), (u1 - f, u1, h0, h1), (u0 + f, u1 - f, h0, h0 + f), (u0 + f, u1 - f, h1 - f, h1)]
-    if u1 - u0 > 1.3:  # wide windows get a bar in the middle
+    if bar and u1 - u0 > 1.3:  # wide windows get a bar in the middle
         m = (u0 + u1) / 2
         wall_hole.append((m - f / 2, m + f / 2, h0 + f, h1 - f))
     for a, b, c, e in wall_hole:
@@ -402,7 +402,7 @@ def build_house(root, palette, doors_open, ours):
                 face = 0 if o.get("opens") == "inward" else T
                 hinges[key] = door_leaf(f"{key.capitalize()} door", o, length / 2, h0, face, place, shell, doors_open)
             else:
-                window("Window", u0, u1, h0, h1, place, shell)
+                window("Window", u0, u1, h0, h1, place, shell, o.get("bar", True))
 
     # Floors. The ground floor slab is new here: the web model has grass there.
     box("ground-slab", (-half_x, half_x), (-0.3, 0), (-half_z, half_z), slab_mat, storey_colls[0], top_mat=SHARED["oak"])

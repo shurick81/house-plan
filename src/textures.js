@@ -32,9 +32,10 @@ function noise(nx, ny, rand) {
 // point (meters) to [shade, relief].
 const PATTERNS = {
   // Strip parquet: strips side by side along y, cut into staggered boards.
-  planks({ size: [w, h], strip }, rand) {
+  // `whole` boards have no joints.
+  planks({ size: [w, h], strip, whole }, rand) {
     const columns = Array.from({ length: Math.round(w / strip) }, () => {
-      const count = 4 + Math.floor(rand() * 2);
+      const count = whole ? 1 : 4 + Math.floor(rand() * 2);
       const start = rand() * h;
       return Array.from({ length: count }, (_, i) => ({
         from: start + ((i + (rand() - 0.5) * 0.35) * h) / count, tone: rand(), shift: rand(),
@@ -50,7 +51,7 @@ const PATTERNS = {
       let along = Infinity;
       for (const b of boards) if (mod(y - b.from, h) < along) [board, along] = [b, mod(y - b.from, h)];
       const side = Math.min(x - c * strip, (c + 1) * strip - x);
-      const joint = Math.min(side, along) < 0.0012 ? 0.22 : 0;
+      const joint = !whole && Math.min(side, along) < 0.0012 ? 0.22 : 0;
       const grain = (fine(x / w + board.shift, y / h + board.shift) - 0.5) * 0.16
         + (broad(x / w + board.shift, y / h + board.shift) - 0.5) * 0.22;
       return [0.5 + (board.tone - 0.5) * 0.42 + grain - joint, 0];

@@ -62,6 +62,38 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.8,
   },
+  // The window wall's edges, the floor tiles' joints and the tall cabinets: 3 pixels at
+  // most in a 3000 pixel wide photo, given the room's width and a 2.4 m ceiling.
+  laundry: {
+    floor: 'ground',
+    room: 'laundry',
+    title: 'the laundry room',
+    u: 0.93,
+    v: 7.218,
+    height: 1.082,
+    turn: 181.16,
+    pitch: -0.3,
+    fov: 57.25, // a 22 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.6,
+  },
+  // Not a photo but a still from the owners' video of the floors, turned upright.
+  // The island, the tall cabinets and the wardrobe's wall: 11 pixels on average in
+  // the 1920 pixel high frame, so it's good to a few cm.
+  floors: {
+    floor: 'ground',
+    room: 'hall',
+    title: 'where the hall, kitchen and laundry floors meet',
+    u: 2.88,
+    v: 6.459,
+    height: 1.289,
+    turn: -65.4,
+    pitch: -42.1,
+    fov: 77.34,
+    aspect: 0.6,
+    video: true,
+    exposure: 5.6,
+  },
   // Agrees to about 6 pixels in a 3000 pixel wide photo.
   kitchen: {
     floor: 'ground',

@@ -35,6 +35,9 @@ export const FIXTURE_MATERIALS = {
   sage: { color: 0xa5a79f, roughness: 0.9, metalness: 0 }, // painted like the hall's walls (finishes.js)
   track: { color: 0xd2d2cf, roughness: 0.4, metalness: 0.2 }, // the wardrobe's rails and door frames
   curtain: { color: 0x17181f, roughness: 0.95, metalness: 0 },
+  'oak-strip': { color: 0xc08f58, roughness: 0.4, metalness: 0 }, // between two floors
+  beech: { color: 0xd8b88c, roughness: 0.45, metalness: 0 }, // the laundry's worktops
+  'grey-front': { color: 0xb4b5bb, roughness: 0.45, metalness: 0 }, // the laundry's cabinets
   concrete: { color: 0xa9a59e, roughness: 0.9, metalness: 0 },
 };
 
@@ -53,8 +56,28 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
   if (f.build === 'curtain-closet') return curtainClosetParts(f, ceilingHeight);
+  if (f.build === 'floor-strips') return floorStripParts(f);
   if (f.build === 'entrance-trim') return entranceTrimParts(f, ceilingHeight);
+  if (f.build === 'laundry-bench') return laundryBenchParts(f);
+  if (f.build === 'plain-cabinets') return plainCabinetParts(f);
+  if (f.build === 'washing-machine') return washingMachineParts(f);
   return null;
+}
+
+// Low strips and thresholds on the floor, with their long edges bevelled.
+const FLOOR = 0.015; // the floors' surface (FLOOR_LIFT in surfaces.js)
+function floorStripParts({ strips }) {
+  return strips.flatMap(({ rect, top, material }) => {
+    const [u0, v0, u1, v1] = rect;
+    const k = u1 - u0 > v1 - v0 ? 0 : 1; // runs along u (0) or v (1)
+    const [a, b] = [rect[1 - k], rect[3 - k]]; // across it
+    const bevel = Math.min((b - a) / 4, top);
+    const profile = [[a, 0], [b, 0], [b, FLOOR + top - bevel / 2], [b - bevel, FLOOR + top], [a + bevel, FLOOR + top], [a, FLOOR + top - bevel / 2]];
+    return [
+      { name: 'strip', material, rings: [rect[k], rect[k + 2]].map((s) => profile.map(([q, h]) => (k ? [q, s, h] : [s, q, h]))) },
+      { name: 'outline', plan: 'solid', box: rect },
+    ];
+  });
 }
 
 // Points from `a` to `b` (both included) in `n` steps, through `at`.
@@ -374,6 +397,98 @@ function entranceTrimParts(f, ceilingHeight) {
   add([b, wall - 0.016, b + c, wall], [0, door.height + c]);
   add([a, wall - 0.016, b, wall], [door.height, door.height + c]);
   parts.push({ name: 'outline', plan: 'dashed', box: rect });
+  return parts;
+}
+
+// A worktop on a wall to the right (+u), with drawers under it except at its
+// free, narrower end. `modules` are listed from that (kitchen) end.
+function laundryBenchParts(f) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { height: top, worktopThickness, narrow, face, toeKick, from, modules } = f;
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y });
+  const under = top - worktopThickness;
+  const shape = [[u1, v0], [narrow.u, v0], [u0, narrow.to], [u0, v1], [u1, v1]];
+  parts.push({ name: 'worktop', material: 'beech', rings: [under, top].map((h) => shape.map((p) => [...p, h])) });
+
+  const end = from + modules.reduce((sum, m) => sum + m.width, 0);
+  add('carcass', 'grey-front', [face + FRONT + 0.002, from, u1, end], [toeKick, under]);
+  add('toe-kick', 'grey-front', [face + 0.06, from, u1, end], [0, toeKick]);
+  let v = from;
+  for (const { width, fronts } of modules) {
+    const total = fronts.reduce((sum, h) => sum + h, 0);
+    const mid = v + width / 2;
+    let y = under;
+    for (const share of fronts) {
+      const h = ((under - toeKick) * share) / total;
+      add('drawer', 'grey-front', [face, v + GAP / 2, face + FRONT, v + width - GAP / 2], [y - h + GAP / 2, y - GAP / 2]);
+      // A small tab on the front's top edge.
+      add('handle', 'appliance', [face - 0.03, mid - 0.04, face, mid + 0.04], [y - 0.014, y - 0.008]);
+      y -= h;
+    }
+    v += width;
+  }
+  parts.push({ name: 'outline', plan: 'body', outline: shape });
+  parts.push({ name: 'outline', plan: 'dashed', box: [face, from, u1, end] });
+  return parts;
+}
+
+// Cabinets along the left wall with plain doors over their full height, and a
+// worktop if `worktopThickness` is given. `widths` are listed from the garden end.
+function plainCabinetParts(f) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { height, face, worktopThickness = 0, toeKick, widths } = f;
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y });
+  const top = height - worktopThickness;
+  add('carcass', 'grey-front', [u0, v0, face - FRONT - 0.002, v1], [toeKick, top]);
+  add('toe-kick', 'grey-front', [u0, v0, face - 0.06, v1], [0, toeKick]);
+  if (worktopThickness) add('worktop', 'beech', [u0, v0, u1, v1], [top, height]);
+  let v = v0;
+  for (const width of widths) {
+    add('door', 'grey-front', [face - FRONT, v + GAP / 2, face, v + width - GAP / 2], [toeKick, top - GAP / 2]);
+    if (v > v0) parts.push({ name: 'outline', plan: 'solid', box: [u0, v, face, v] });
+    v += width;
+  }
+  return parts;
+}
+
+// A front-loading washing machine facing left (-u), on a stand with a wire basket.
+function washingMachineParts(f) {
+  const [u0, v0, u1, v1] = f.rect;
+  const { height: top, stand, panel, door } = f;
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y });
+  const tube = (name, material, points, radius) => parts.push({ name, material, tube: points, radius });
+  const mid = (v0 + v1) / 2;
+  add('body', 'appliance', [u0, v0, u1, v1], [stand, panel.bottom - 0.003]);
+  // The top, with the controls leaning back.
+  const side = [[u0, panel.bottom], [u0 + panel.slant, top], [u1, top], [u1, panel.bottom]];
+  parts.push({ name: 'top', material: 'appliance', rings: [v0, v1].map((v) => side.map(([u, h]) => [u, v, h])) });
+  const disc = (name, material, from, to, radius) => parts.push({ // flat, unlike a tube's round ends
+    name, material,
+    rings: [from, to].map((d) => steps(40, 0, 2 * Math.PI, (a) =>
+      [u0 - d, mid + Math.cos(a) * radius, door.height + Math.sin(a) * radius]).slice(0, -1)),
+  });
+  disc('door', 'steel', 0, 0.025, door.radius);
+  disc('door-glass', 'glass', 0.025, 0.03, door.radius * 0.72);
+
+  // The stand: a frame on four legs, and the basket under it.
+  const leg = 0.05;
+  add('stand', 'appliance', [u0, v0, u1, v1], [stand - 0.045, stand - 0.003]);
+  for (const u of [u0, u1 - leg]) {
+    for (const v of [v0, v1 - leg]) {
+      add('leg', 'appliance', [u, v, u + leg, v + leg], [0.03, stand - 0.045]);
+      parts.push({ name: 'foot', material: 'dark', cylinder: [u + leg / 2, v + leg / 2], y: [0, 0.03], radius: 0.025, topRadius: 0.025 });
+    }
+  }
+  const [a, b, c, d] = [u0 + 0.01, v0 + leg + 0.01, u1 - 0.02, v1 - leg - 0.01];
+  const [low, high] = [0.09, stand - 0.06];
+  const wire = (...points) => tube('basket', 'appliance', points, 0.002);
+  for (const h of steps(4, low, high, (x) => x)) wire([a, b, h], [c, b, h], [c, d, h], [a, d, h], [a, b, h]);
+  for (const u of steps(10, a, c, (x) => x)) wire([u, b, high], [u, b, low], [u, d, low], [u, d, high]);
+  for (const v of steps(8, b, d, (x) => x)) wire([a, v, high], [a, v, low], [c, v, low], [c, v, high]);
+  parts.push({ name: 'outline', plan: 'solid', box: [u0 - 0.03, mid - door.radius, u0, mid + door.radius] });
   return parts;
 }
 

@@ -50,6 +50,9 @@ export const FINISHES = {
     colors: [0x3f9cb4, 0x76adbb],
   },
   oak: { ...OAK, colors: [0x8f6334, 0xc29256, 0xdcb680] },
+  'oak-board': { // one wide board along the edge of the parquet
+    ...OAK, size: [0.5, 2.1], pixels: [256, 1024], strip: 0.5, whole: true, colors: [0x86592e, 0xb18249, 0xc8995d],
+  },
   'oak-red': { ...OAK, colors: [0x93694a, 0xc49c7a, 0xd9b99b] },
   'black-tiles': {
     pattern: 'tiles', size: [0.4, 0.4], pixels: [512, 512], tile: [0.1, 0.1], grout: 0.003,

@@ -87,6 +87,10 @@ export const HOUSE = {
       { type: 'window', center: -1.6, width: 1.0, height: 1.3, sill: 3.6, measured: false },
     ],
     right: [
+      // The laundry's window. Width, position and sill read off the seller's photo,
+      // not measured; a curtain hides its top, so the height is a guess from the
+      // light through it. One pane, without a bar in the middle.
+      { type: 'window', center: -2.27, width: 1.4, height: 0.65, sill: 1.43, measured: false, bar: false },
       // Upper floor Allrum windows, from the drawing (sill and height assumed).
       { type: 'window', center: -1.17, width: 1.4, height: 1.3, sill: 3.6, measured: false },
       { type: 'window', center: 0.81, width: 1.4, height: 1.3, sill: 3.6, measured: false },
@@ -177,7 +181,7 @@ export const HOUSE = {
         // are the wardrobe, behind a short wall at its kitchen end that turns the
         // corner. The walls follow the seller's hall photo (see photo-view.js), which
         // differs from the drawing: there's no passage beside the storage room.
-        rects: [[2.44, 6.61, 4.12, 8.16], [1.62, 6.69, 2.36, 8.16], [2.36, 6.88, 2.44, 8.16], [2.83, 8.16, 4.12, 9.77]],
+        rects: [[2.44, 6.61, 4.12, 8.16], [1.87, 6.69, 2.36, 8.16], [2.36, 6.88, 2.44, 8.16], [2.83, 8.16, 4.12, 9.77]],
         finish: { floor: 'hall-tiles', walls: 'sage' },
       },
       // Behind the entrance recess's back wall, beside the laundry.
@@ -187,8 +191,7 @@ export const HOUSE = {
         labelAt: [2.44, 9.36], // clear of the toilet and the washbasin
         // 0.89 m wide, as on the seller's drawing, in the photo and in the video.
         // Its hall-side wall is 45 cm past the wardrobe's front (given), which the
-        // hall photo confirms. That leaves 36 cm between it and the (measured)
-        // laundry, drawn as wall.
+        // hall photo confirms.
         rects: [[1.86, 8.21, 2.75, 9.77]],
         finish: {
           floor: 'charcoal-tiles', // assumed: no photo shows it
@@ -199,9 +202,13 @@ export const HOUSE = {
       {
         name: 'Tvättstuga',
         en: 'Laundry',
-        measured: { width: 1.5, depth: 4.0 },
+        labelAt: [1.07, 7.36], // clear of the cabinets and the worktop
+        // The width was first given as 1.50 m, but the seller's photo shows at least
+        // 1.74 m along the window wall, and the seller's drawing ≈1.70. At 1.75 the
+        // wall to the WC is also a normal 11 cm. To be measured again.
+        measured: { depth: 4.0 },
         // Against the left and entrance walls (its window is in the entrance wall).
-        rects: [[0, 6.77, 1.5, 10.77]],
+        rects: [[0, 6.77, 1.75, 10.77]],
         finish: { floor: 'laundry-tiles', walls: 'textured-white' },
       },
       // No photo; its finish is assumed.
@@ -401,8 +408,8 @@ export const HOUSE = {
         // The rest is read off the seller's hall photo, not measured: two sliding
         // mirror doors in white frames, one behind the other, under a double track.
         build: 'sliding-wardrobe',
-        rect: [1.62, 6.61, 2.44, 8.16],
-        labelRect: [1.62, 6.69, 2.32, 8.16],
+        rect: [1.87, 6.61, 2.44, 8.16],
+        labelRect: [1.87, 6.69, 2.32, 8.16],
         height: 2.12, // top of the track
         measured: { depth: 1.56 },
         opening: [6.88, 8.16], // v
@@ -413,6 +420,62 @@ export const HOUSE = {
         // `face` is the u of each door's front, as they stand in the photo.
         doors: [{ from: 7.5, to: 8.155, face: 2.375 }, { from: 6.9, to: 7.63, face: 2.415 }],
         post: [2.34, 2.445], // white board on the short wall's kitchen side (u)
+      },
+      // The laundry's fixtures, read off the seller's photo (`laundry` in
+      // photo-view.js), not measured. They fit standard widths within a few cm.
+      {
+        name: 'Tvättbänk',
+        en: 'Laundry worktop',
+        // A wooden worktop along the wall to the hall. Its end toward the kitchen
+        // is free and gets narrower; drawers stand under the rest. That end is at
+        // the photo's edge, so its exact length is uncertain.
+        build: 'laundry-bench',
+        rect: [1.318, 7.93, 1.75, 9.61],
+        labelRect: [1.34, 8.5, 1.75, 9.61],
+        height: 0.91,
+        worktopThickness: 0.035,
+        narrow: { u: 1.484, to: 8.646 }, // front edge at the free end, and where it's full depth
+        face: 1.33, // u of the drawers' fronts
+        toeKick: 0.08,
+        // From the kitchen end; `fronts` are relative heights, top to bottom.
+        from: 8.61,
+        modules: [{ width: 0.6, fronts: [1, 1, 2, 4] }, { width: 0.4, fronts: [1, 1, 2, 4] }],
+      },
+      {
+        name: 'Tvättmaskin',
+        en: 'Washing machine',
+        // On a stand with a wire basket, its door facing the cabinets.
+        build: 'washing-machine',
+        rect: [1.1, 9.63, 1.7, 10.23],
+        height: 1.143,
+        stand: 0.32, // the machine's underside
+        panel: { bottom: 1.017, slant: 0.03 }, // the controls lean back this much
+        door: { height: 0.73, radius: 0.19 },
+      },
+      {
+        name: 'Tvättskåp',
+        en: 'Laundry cabinets',
+        // Low cabinets by the window, without handles.
+        build: 'plain-cabinets',
+        rect: [0, 9.35, 0.4, 10.77],
+        labelRect: [0, 9.35, 0.4, 10.25], // clear of the window's dimension
+        height: 0.92,
+        face: 0.39,
+        worktopThickness: 0.03,
+        toeKick: 0.055,
+        widths: [0.41, 0.45, 0.56], // from the kitchen end
+      },
+      {
+        name: 'Högskåp',
+        en: 'Laundry tall cabinets',
+        // In line with the low ones. Only the part past v ≈ 7.85 is in the photo; from
+        // there to the kitchen wall they're assumed to carry on, as on the drawing.
+        build: 'plain-cabinets',
+        rect: [0, 6.77, 0.39, 9.35],
+        height: 2.11,
+        face: 0.39,
+        toeKick: 0.055,
+        widths: [0.18, 0.6, 0.6, 0.6, 0.6], // the first one is a filler
       },
       {
         name: 'Klädskåp',
@@ -432,6 +495,27 @@ export const HOUSE = {
         soffit: [7.52, 2.05], // closes the gap beside the upper flight: from v, and its underside
         // The nook's opening to the hall: boards on both sides, up to the ceiling.
         opening: { u: 4.12, v: [6.9, 7.65], casing: [0.055, 0.09] },
+      },
+      {
+        name: 'Golvlister',
+        en: 'Floor strips',
+        // What sticks up where two floors meet, from the owners' video. Not
+        // measured; heights (`top`) are above the floors.
+        build: 'floor-strips',
+        overhead: true, // no outline of its own on the plan, only the strips'
+        rect: [0.56, 2.29, 4.16, 7.65],
+        strips: [
+          // The dining area's parquet meets the kitchen's under a rounded strip. It
+          // runs from the cabinets (v from the seller's kitchen photo) and turns
+          // the corner to the island's end. How far it gets (u) is judged by eye.
+          { rect: [0.56, 2.295, 2.77, 2.34], top: 0.01, material: 'oak-strip' },
+          { rect: [2.725, 2.34, 2.77, 2.78], top: 0.01, material: 'oak-strip' },
+          // The laundry's threshold, with a dark gap toward the kitchen.
+          { rect: [0.7, 6.61, 1.35, 6.62], top: 0.001, material: 'dark' },
+          { rect: [0.7, 6.62, 1.35, 6.69], top: 0.012, material: 'oak-strip' },
+          // The nook under the stairs; blurred in the video.
+          { rect: [4.12, 6.9, 4.16, 7.65], top: 0.008, material: 'oak-strip' },
+        ],
       },
       {
         name: 'Entrébalk',
@@ -557,6 +641,23 @@ export const HOUSE = {
       },
     ],
     measured: false,
+  },
+  // Parts of the floors with another finish than their room's, and the boards
+  // along the borders. From the owners' video of the floors. The border toward the
+  // living room is within 1-2 cm in two of the seller's photos and the one
+  // toward the kitchen aisle follows from the video's still (`floors` in
+  // photo-view.js); neither is measured. `along: 'u'` turns a board's grain.
+  floors: {
+    'Ground floor': [
+      // The hall's tiles go on past its walls, to the stairs' foot and under the
+      // living-room half of the island's end.
+      { rect: [2.43, 5.67, 4.12, 6.61], finish: 'hall-tiles' },
+      { rect: [4.12, 5.75, 4.24, 6.6], finish: 'hall-tiles' },
+      // One wide oak board between the tiles and the parquet, flush with both.
+      { rect: [2.33, 5.67, 2.43, 6.61], finish: 'oak-board', board: true },
+      { rect: [2.33, 5.575, 4.12, 5.67], finish: 'oak-board', board: true, along: 'u' },
+      { rect: [0.7, 6.69, 1.35, 6.77], finish: 'laundry-tiles' }, // behind the threshold
+    ],
   },
   // Places between zones with no wall at all, open up to the ceiling: the
   // stairs' living-room side (it has a handrail instead), their foot, and the
