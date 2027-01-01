@@ -122,11 +122,20 @@ function createRecess(recess, wallLength, t, house, mat) {
 
 const fixtureMaterial = new THREE.MeshStandardMaterial(MATERIALS.fixture);
 // Less metallic than in Blender: with no surroundings to reflect, metal is near black here.
+// Except what `mirrors` a made-up room (setReflections).
 const partMaterials = Object.fromEntries(
-  Object.entries(FIXTURE_MATERIALS).map(([key, m]) => [key, new THREE.MeshStandardMaterial({
-    ...m, metalness: m.metalness * 0.2, transparent: m.opacity !== undefined, depthWrite: m.opacity === undefined,
+  Object.entries(FIXTURE_MATERIALS).map(([key, { mirrors, ...m }]) => [key, new THREE.MeshStandardMaterial({
+    ...m, metalness: mirrors ? m.metalness : m.metalness * 0.2, transparent: m.opacity !== undefined, depthWrite: m.opacity === undefined,
   })])
 );
+const mirroring = Object.keys(FIXTURE_MATERIALS).filter((key) => FIXTURE_MATERIALS[key].mirrors).map((key) => partMaterials[key]);
+// What the shiny metal parts reflect: an environment map, and how bright it is.
+export function setReflections({ map, intensity }) {
+  for (const m of mirroring) {
+    if (map) m.envMap = map;
+    if (intensity !== undefined) m.envMapIntensity = intensity;
+  }
+}
 const stairMaterial = new THREE.MeshStandardMaterial(MATERIALS.pine);
 const doorMaterial = new THREE.MeshStandardMaterial(MATERIALS.door);
 const doorGlassMaterial = new THREE.MeshStandardMaterial({

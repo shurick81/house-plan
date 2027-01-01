@@ -20,6 +20,7 @@ export const FIXTURE_MATERIALS = {
   wood: { color: 0xe2c3a0, roughness: 0.5, metalness: 0 },
   worktop: { color: 0xe6e5e1, roughness: 0.4, metalness: 0 },
   steel: { color: 0xc3c5c7, roughness: 0.3, metalness: 0.6 },
+  'brushed-steel': { color: 0xb1b8c1, roughness: 0.24, metalness: 1, mirrors: true }, // the kitchen's handles
   glass: { color: 0x15161a, roughness: 0.08, metalness: 0 },
   paint: { color: 0xefeeeb, roughness: 0.8, metalness: 0 },
   bulb: { color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xffe2b8 },
@@ -935,7 +936,7 @@ function ceilingBoxParts(f, ceilingHeight) {
 // A bar handle on two feet, on a front whose outer face is at u = `face` and
 // looks toward low u (`dir` -1) or high u (1). Lies down or stands up,
 // whichever way it's longer.
-function addHandle(add, face, dir, [v0, v1], [y0, y1], material = 'steel') {
+function addHandle(add, face, dir, [v0, v1], [y0, y1], material = 'brushed-steel') {
   const across = (from, to) => [face + dir * from, face + dir * to].sort((a, b) => a - b);
   const part = (from, to, v, y) => {
     const [a, b] = across(from, to);

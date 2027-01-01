@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { createHouse, switchLamps, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
+import { createHouse, setReflections, switchLamps, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
 import { WALL_NORMALS, entranceWall } from './house-data.js';
 import { cameraPoseAt, photoLensAt, PHOTO_STOPS, TOUR_DURATION } from './tour.js';
 import { photoFov } from './photo-view.js';
@@ -63,6 +64,9 @@ scene.add(ground);
 const grid = new THREE.GridHelper(40, 40, 0x557755, 0x6f936f);
 grid.position.y = 0.01;
 scene.add(grid);
+
+// The handles reflect a plain, softly lit room instead of the real one.
+setReflections({ map: new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture });
 
 // Our house, with the neighbours attached along the row.
 const ourHouse = createHouse();
@@ -145,6 +149,7 @@ function updateSun(day, minutes) {
   const daylight = smoothstep(position.elevation, -8, 6);
   sky.copy(NIGHT_SKY).lerp(DAY_SKY, daylight);
   ambient.intensity = THREE.MathUtils.lerp(AMBIENT_NIGHT, AMBIENT_DAY, daylight);
+  setReflections({ intensity: 0.6 * ambient.intensity });
 }
 
 // --- Sun controls -------------------------------------------------------------
