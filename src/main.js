@@ -1,0 +1,284 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { createHouse, HOUSE, outerDimensions, roofDimensions, PALETTES } from './house.js';
+import { WALL_NORMALS, entranceWall } from './house-data.js';
+import { cameraPoseAt, photoLensAt, PHOTO_TIME, TOUR_DURATION } from './tour.js';
+import { PHOTO_VIEW, photoFov } from './photo-view.js';
+import { createCompare } from './compare.js';
+import { createTimeline } from './timeline.js';
+import { localToDate, sunPosition, utcOffsetHours } from './sun.js';
+
+// The row of terraced houses (radhus): how many neighbours are attached on
+// each side, as seen standing outside facing the entrance.
+const ROW = { right: 11, left: 2 };
+const YEAR = 2026;
+const SUN_DEFAULT = { day: 91, minutes: 10 * 60 }; // 1 April, 10:00
+const SUN_INTENSITY = 2.5;
+const AMBIENT_SHARE = 0.1; // ambient light is 10% of the sun
+const SUN_DISTANCE = 800; // meters from the row to the visible sun ball
+const SUN_RADIUS = 8; // ~1.1° across: twice the real sun, so it's easy to spot
+
+const FOV = 45; // the tour's view angle, vertical
+const NEAR = 0.05;
+
+const container = document.getElementById('app');
+
+const outer = outerDimensions();
+const roof = roofDimensions();
+
+// Renderers
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.top = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+container.appendChild(labelRenderer.domElement);
+
+// Scene
+const scene = new THREE.Scene();
+scene.background = new THREE.Color();
+
+// Camera: driven by the tour while playing, free orbit while paused.
+const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR, 3000);
+const controls = new OrbitControls(camera, renderer.domElement);
+
+// Ground with a 1 m grid
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(2000, 2000),
+  new THREE.MeshStandardMaterial({ color: 0xa8c49a })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(40, 40, 0x557755, 0x88aa88);
+grid.position.y = 0.01;
+scene.add(grid);
+
+// Our house, with the neighbours attached along the row.
+scene.add(createHouse());
+
+const entrance = entranceWall();
+const [nx, nz] = WALL_NORMALS[entrance];
+// Facing the entrance from outside, "right" is this direction (x, z).
+const rightDir = new THREE.Vector3(nz, 0, -nx);
+const pitch = Math.abs(rightDir.x) * outer.length + Math.abs(rightDir.z) * outer.width;
+const unitOffsets = [0];
+for (let i = 1; i <= ROW.right; i++) unitOffsets.push(i * pitch);
+for (let i = 1; i <= ROW.left; i++) unitOffsets.push(-i * pitch);
+// Every other house is mirrored, so balconies meet in pairs.
+const isMirrored = (offset) => Math.round(offset / pitch) % 2 !== 0;
+for (const offset of unitOffsets.slice(1)) {
+  const neighbour = createHouse({ palette: PALETTES.neighbour, labels: false, details: false });
+  neighbour.position.copy(rightDir).multiplyScalar(offset);
+  if (isMirrored(offset)) neighbour.scale.set(rightDir.x ? -1 : 1, 1, rightDir.z ? -1 : 1);
+  scene.add(neighbour);
+}
+// Half the row's length plus a house, so everything fits within this radius.
+const rowRadius = (unitOffsets.length * pitch) / 2 + Math.max(outer.length, outer.width) / 2;
+const rowCenter = rightDir
+  .clone()
+  .multiplyScalar(unitOffsets.reduce((a, b) => a + b, 0) / unitOffsets.length);
+
+// --- Sun and lighting -------------------------------------------------------
+// Besides the spotlights over the island (house.js), two sources: the sun (a directional light, so its rays are parallel and
+// its shadows sharp) and an ambient light at 10% of the sun's strength.
+const ambient = new THREE.AmbientLight(0xffffff, SUN_INTENSITY * AMBIENT_SHARE);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffffff, SUN_INTENSITY);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.03;
+// Shadows are computed over a square covering the whole row and its surroundings.
+const shadowHalf = rowRadius + 15;
+const sunLightDistance = rowRadius + 40;
+Object.assign(sun.shadow.camera, {
+  left: -shadowHalf,
+  right: shadowHalf,
+  top: shadowHalf,
+  bottom: -shadowHalf,
+  near: 1,
+  far: 2 * sunLightDistance,
+});
+sun.target.position.copy(rowCenter);
+scene.add(sun, sun.target);
+
+const sunBall = new THREE.Mesh(
+  new THREE.SphereGeometry(SUN_RADIUS, 32, 16),
+  new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+);
+scene.add(sunBall);
+
+// A compass bearing as a horizontal scene direction. The entrance wall's
+// outward normal points at HOUSE.entranceBearing; bearings turn clockwise
+// seen from above, which in scene terms is from +X toward +Z.
+function bearingToDirection(bearing) {
+  const a = ((bearing - HOUSE.entranceBearing) * Math.PI) / 180;
+  return new THREE.Vector3(nx * Math.cos(a) - nz * Math.sin(a), 0, nx * Math.sin(a) + nz * Math.cos(a));
+}
+
+const NIGHT_SKY = new THREE.Color(0x0d1426);
+const DAY_SKY = new THREE.Color(0xbfd5ea);
+const WARM_SUN = new THREE.Color(0xffb06a);
+const WHITE = new THREE.Color(0xffffff);
+const smoothstep = THREE.MathUtils.smoothstep;
+const sunDirection = new THREE.Vector3();
+let sunState = { elevation: 0, azimuth: 0 };
+
+function updateSun(day, minutes) {
+  const position = sunPosition(localToDate(YEAR, day, minutes));
+  sunState = position;
+  const el = (position.elevation * Math.PI) / 180;
+  sunDirection
+    .copy(bearingToDirection(position.azimuth))
+    .multiplyScalar(Math.cos(el))
+    .setY(Math.sin(el));
+
+  sun.position.copy(rowCenter).addScaledVector(sunDirection, sunLightDistance);
+  // Fade the sun in and out around the horizon, warmer when it's low.
+  sun.intensity = SUN_INTENSITY * smoothstep(position.elevation, -1, 3);
+  sun.color.copy(WARM_SUN).lerp(WHITE, smoothstep(position.elevation, 2, 20));
+  sunBall.position.copy(rowCenter).addScaledVector(sunDirection, SUN_DISTANCE);
+  sunBall.visible = position.elevation > -1;
+  sunBall.material.color.copy(sun.color).lerp(WHITE, 0.4);
+  scene.background.copy(NIGHT_SKY).lerp(DAY_SKY, smoothstep(position.elevation, -8, 6));
+}
+
+// --- Sun controls -------------------------------------------------------------
+const timeSlider = document.getElementById('sun-time');
+const daySlider = document.getElementById('sun-day');
+const timeLabel = document.getElementById('sun-time-label');
+const dayLabel = document.getElementById('sun-day-label');
+const sunInfo = document.getElementById('sun-info');
+const lookButton = document.getElementById('look-at-sun');
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const compassName = (b) => COMPASS[Math.round(b / 45) % 8];
+
+function onSunInput() {
+  const minutes = Number(timeSlider.value);
+  const day = Number(daySlider.value);
+  updateSun(day, minutes);
+  const date = new Date(Date.UTC(YEAR, 0, day));
+  const zone = utcOffsetHours(localToDate(YEAR, day, minutes)) === 2 ? 'CEST' : 'CET';
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const mm = String(minutes % 60).padStart(2, '0');
+  timeLabel.textContent = `${hh}:${mm} ${zone}`;
+  dayLabel.textContent = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const { elevation, azimuth } = sunState;
+  sunInfo.textContent =
+    elevation > 0
+      ? `Sun ${elevation.toFixed(0)}° above the horizon, toward ${compassName(azimuth)} (${azimuth.toFixed(0)}°)`
+      : 'The sun is below the horizon';
+  lookButton.disabled = elevation <= 0;
+}
+
+timeSlider.value = String(SUN_DEFAULT.minutes);
+daySlider.value = String(SUN_DEFAULT.day);
+timeSlider.addEventListener('input', onSunInput);
+daySlider.addEventListener('input', onSunInput);
+onSunInput();
+
+// --- Tour timeline ------------------------------------------------------------
+// It pauses where the seller's kitchen photo was taken, with the photo on top.
+const compare = createCompare();
+let compareClosed = false; // closed by the user, until the tour moves on
+let lens = 0; // from the tour's lens (0) to the photo's (1)
+function setLens(value) {
+  lens = value;
+  camera.fov = THREE.MathUtils.lerp(FOV, photoFov(camera.aspect), lens);
+  camera.near = THREE.MathUtils.lerp(NEAR, PHOTO_VIEW.near, lens);
+  camera.updateProjectionMatrix();
+}
+
+const timeline = createTimeline({
+  duration: TOUR_DURATION,
+  stop: PHOTO_TIME,
+  onChange(time, playing) {
+    const { position, target } = cameraPoseAt(time);
+    camera.position.copy(position);
+    controls.target.copy(target);
+    camera.lookAt(target);
+    controls.enabled = !playing;
+    setLens(photoLensAt(time));
+    const atPhoto = !playing && time === PHOTO_TIME;
+    if (!atPhoto) compareClosed = false;
+    compare.show(atPhoto && !compareClosed);
+  },
+});
+
+document.getElementById('compare-close').addEventListener('click', () => {
+  compareClosed = true;
+  compare.show(false);
+});
+// Walk the last few seconds of the way there, from inside the house.
+const photoButton = document.getElementById('go-to-photo');
+photoButton.addEventListener('click', () => {
+  timeline.playFrom(PHOTO_TIME - 6);
+  photoButton.blur();
+});
+
+// Stand on the far side of the row from the sun and look toward it, tilted
+// down a little so the houses stay in view below the sun. Step back far enough
+// that the roofs stay a few degrees below the sun.
+lookButton.addEventListener('click', () => {
+  timeline.pause();
+  setLens(0);
+  const horizontal = sunDirection.clone().setY(0).normalize();
+  const clearance = ((sunState.elevation - 4) * Math.PI) / 180;
+  const distance =
+    clearance > 0 ? THREE.MathUtils.clamp(rowRadius + roof.ridgeTop / Math.tan(clearance), 40, 400) : 400;
+  camera.position.copy(rowCenter).addScaledVector(horizontal, -distance).setY(1.7);
+  const viewElevation = Math.max(sunState.elevation - 15, sunState.elevation / 2);
+  const v = (viewElevation * Math.PI) / 180;
+  const look = horizontal.multiplyScalar(Math.cos(v)).setY(Math.sin(v));
+  controls.target.copy(camera.position).addScaledVector(look, 20);
+  camera.lookAt(controls.target);
+  lookButton.blur();
+});
+
+// Resize to the viewport area above the timeline.
+function resize() {
+  const { clientWidth: w, clientHeight: h } = container;
+  camera.aspect = w / h;
+  setLens(lens);
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Dimension labels are drawn on top of everything, so hide each one when a
+// house is between it and the camera.
+const houseMeshes = [];
+const labels = [];
+scene.traverse((o) => {
+  if (o.isMesh && o !== ground && o !== sunBall) houseMeshes.push(o);
+  if (o.isCSS2DObject) labels.push(o);
+});
+const raycaster = new THREE.Raycaster();
+const labelPos = new THREE.Vector3();
+function updateLabelVisibility() {
+  for (const label of labels) {
+    label.getWorldPosition(labelPos);
+    const distance = labelPos.distanceTo(camera.position);
+    raycaster.set(camera.position, labelPos.sub(camera.position).normalize());
+    raycaster.far = distance - 0.4; // labels sit on edges; ignore the edge itself
+    label.visible = raycaster.intersectObjects(houseMeshes, false).length === 0;
+  }
+}
+
+// Render loop
+renderer.setAnimationLoop((now) => {
+  timeline.tick(now);
+  updateLabelVisibility();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});

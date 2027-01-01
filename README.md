@@ -1,0 +1,96 @@
+Model of my new house
+
+An interactive 3D model of the house, built with [three.js](https://threejs.org) and [Vite](https://vite.dev).
+
+## Run locally
+
+```sh
+npm install
+npm run dev        # dev server with hot reload, at http://localhost:5173
+```
+
+To check the production build locally:
+
+```sh
+npm run build      # outputs static files to dist/
+npm run preview    # serves dist/ at http://localhost:4173
+```
+
+## Deploy to Cloudflare Pages
+
+Connect the repository in Cloudflare Pages with these settings:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+
+Or deploy from your machine: `npx wrangler pages deploy dist`
+
+## Structure
+
+Two pages share one description of the house:
+
+- `src/house-data.js`: **the house itself**: sizes, walls, storeys, doors and windows, in meters. Edit this file and both the 3D model and the floor plans change to match.
+- `src/fixtures.js`: builds detailed fixtures (the kitchen island, the balcony, the patio) from the house data, for both pages and Blender
+
+3D model (`index.html`, served at `/`):
+
+- `src/main.js`: scene, camera, lights, controls
+- `src/house.js`: builds the 3D model from the house data
+- `src/tour.js`: the camera tour: the points it passes, walking speeds and what it looks at
+- `src/photo-view.js`: where the seller's kitchen photo was taken from
+- `src/compare.js`: the slider between the Blender render and that photo (`public/views/<view>-render.jpg` and `-photo.jpg`). Views are named after their camera, as in `ground-kitchen_u099_v687_h114_t026`: cm from the left wall (u), from the garden wall (v) and above the floor (h), and degrees clockwise from the garden direction (t)
+- `src/timeline.js`: the play/pause and scrub bar
+- `src/sun.js`: the sun's position in Stockholm for a date and local time (Swedish summer time included)
+- `src/style.css`: styles
+
+Floor plans (`plan.html`, served at `/plan.html`):
+
+- `src/plan.js`: draws each floor as an SVG from the house data
+- `src/plan.css`: styles
+
+Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for the video, ffmpeg):
+
+- `npm run blender`: rebuilds `blender/house.blend` from the house data. This overwrites the file, so save your own Blender edits under another name.
+- `npm run blender:render`: also renders the animation to `blender/house.mp4`
+- `blender/export.js`: writes `house.json` using the web pages' own code (inner walls, camera tour, sun positions)
+- `blender/house.py`: builds the scene, materials and animation
+- `blender/stills.py`: three realistic stills of the living room (about 3 minutes): `blender -b blender/house.blend -P blender/stills.py`
+- `blender/photo-match.py`: the render for the photo comparison (under 2 minutes): `blender -b blender/house.blend -P blender/photo-match.py`
+- `blender/render.sh`: renders the frames in parallel and makes the video
+
+## Iterations
+
+1. A box: 12 m long × 6 m wide × 6 m high
+2. Walls with thickness: 12 × 6 × 6 m is the inside space; 30 cm walls and a 30 cm roof give an outside size of 12.6 × 6.6 × 6.3 m. A 90 × 210 cm doorway in the right short wall.
+3. Two storeys: the ground floor has a 240 cm ceiling and a 30 cm slab above it, leaving 330 cm for the upper floor.
+4. A 10-second camera tour from outside, through the door, into the ground floor. A timeline below the model plays and pauses (button or Space), and you can drag it to any moment. While paused, you can orbit freely.
+5. A floor plans page showing the ground and upper floors, inside room sizes and the door width. It's drawn from the same house data as the 3D model.
+6. Plans turned upright with the entrance at the bottom, plus a compass. The entrance faces north-east (`entranceBearing` in the house data).
+7. 3D page only: the house is shown as part of a terraced row (radhus), with 2 houses attached on the left and 11 on the right, seen facing the entrance. Lighting comes from the real sun position in Stockholm for a chosen date and time (1 April, 10:00 by default), plus 10% ambient light. "Look at the sun" shows the sun as a ball in the sky. The tour starts paused.
+8. A classic gable roof (35°, 40 cm eaves) over an attic, with the ridge running along the row. The slab on top of the walls is now the attic floor. The ridge is at 11.08 m, with 4.41 m of attic height under it.
+9. Covered entrance recess: a niche cut into the entrance wall, 200 cm wide, 100 cm deep and 230 cm high, enclosed by 30 cm walls. The door (90 × 210 cm) is in its back wall, at the right end, 10 cm from the side wall. It's hinged on the right, with the handle on the left, and shown fully open (90°, outward into the recess) in both the 3D model and the plan. The plan shows it and subtracts it from the ground floor area (69.4 m²).
+10. Rooms (zones) from the seller's floor plans (`bottom floor.jpeg`, `upper floor.jpeg`), measured from the drawings (±5–10 cm). The inside size became 6.0 × 12.2 m and the walls 20 cm, to match. Each floor plan shows the inner walls, doorways, patio and balcony, and each room's Swedish and English name, size and area. The 3D model shows each room's name on its floor. The rooms are listed in `zones` in `src/house-data.js`.
+11. Owner measurements for the upper floor: Sovrum 1 315 × 423 cm, Sovrum 2 278 × 423, walk-in closets 194 × 126 and 180 × 129, Allrum 600 × 300. The inside length is kept at 12.2 m. The bathroom and stairs are stretched to fill the space between the closets and the Allrum, because their depths aren't measured yet.
+12. Tvättstuga (laundry) measured by the owners: 150 × 400 cm inside, placed against the left and entrance walls. The WC and hall are widened to meet it, and the kitchen continues along the left wall down to it.
+13. Inside size measured on site: 6.06 × 9.77 m. The seller's drawings turned out to be to scale across but stretched ~26% from garden to entrance, so they are rescaled to 9.77 m. Sizes are now classified: measured on site (facts, stored as `measured` on a zone) or calculated (from the rescaled drawings or the space between measured rooms). The plans mark calculated sizes with ≈, and `checkZones()` warns in the browser console if rooms overlap or no longer match their measurements.
+14. Kitchen: two windows in the garden-side wall (widths and positions from the drawing, sill 90 cm and height 130 cm assumed, all marked ≈). Köksö (kitchen island) 315 × 110 cm, 273 cm from the window wall and 170 cm from the left wall. 60 cm deep floor cabinets along the left wall, from 261 cm off the window wall down to the laundry. Built-ins are listed in `fixtures` in `src/house-data.js`. They're drawn on the plan with their measured distances, and as 90 cm high blocks in 3D.
+15. The 9.77 m measurement is from the door (inside face of the entrance recess's back wall) to the window wall. The full inside length is therefore ≈10.77 m (9.77 + the recess's 1.00 m reach into the house). The drawings are now rescaled to 10.77 m, which makes them agree with the measured rooms. The ground floor plan shows the measured 9.77 m as its own dimension.
+16. Inner walls in 3D, built from the same zones as the floor plans (`innerWalls()` in `src/house-data.js`). Inside the outer walls, any space that isn't a room or a doorway is wall, full storey height. Doorways are open to 2.1 m with wall above. Changing a room in the data changes its walls on both pages.
+17. Uteplats (patio) measured 11.3 m out from the garden-side wall, as wide as the house. The balcony runs only along Sovrum 2. Each floor plan now grows to fit its outdoor zones.
+18. Upper floor windows: one in each bedroom on the garden-side wall (≈100 cm) and two in the Allrum on the entrance wall (≈140 cm). Positions and widths are from the drawing; a 90 cm sill and 130 cm height are assumed. All are marked ≈.
+19. Sovrum 1 window widened to 150 cm (from 0.40 m off the left wall). Sovrum 2 has a ≈71 cm, 210 cm high balcony door beside its window. Only a ground-level door counts as the entrance now, so upper-floor doors don't change the model's orientation. Close dimension labels step a row into the room.
+20. Garderob (wardrobe) in the ground floor hall, in the corner between the laundry and WC walls. It's 156 cm long (measured) along the laundry wall and 45 cm narrower than the WC (≈76 cm, calculated because the WC's width is). It's assumed 2.1 m high.
+21. Long outdoor zones (deeper than 3.5 m, like the 11.3 m patio) are drawn shortened on the plans: the part next to the house, zigzag break lines, then the far edge. Their labels keep the real size and area. The data is unchanged.
+22. Patio door on the ground floor garden wall, between the windows: ≈75 cm, 210 cm high. On the plan it opens from the right (hinge on the plan's left), outward, and it's drawn fully open. Doors set straight in a wall now get a leaf on both pages. The way in is marked explicitly (`entrance: true` on the recess), so other ground-level doors don't change the model's orientation.
+23. Blender version of the whole house and row, built from the same house data. One timeline holds two shots: the 10-second tour, with the front door opening on the way, and a day of sun (1 April, 06:00–20:00) seen from the garden. New compared with the web model: a ground floor slab, window frames and glass, the patio and balcony in 3D, and a balcony railing (1.1 m, assumed).
+24. Stairs, on both web pages and in Blender: a U-shaped stair with winders in the turn, following the seller's drawings. Not measured: 15 risers of 18 cm, flights 85 cm wide and ≈24 cm treads on the walking line are normal values that fit the space. The upper floor now has a stairwell. See `stairs` in `src/house-data.js`.
+25. Blender only: ceiling lamps (positions and brightness assumed), and Cycles stills of the living room in the morning, afternoon and evening of 1 April.
+26. The stairs are open toward the living room: no wall, but a handrail on uprights (`open` and `stairs` in `src/house-data.js`).
+27. The tour now covers both floors in 51 seconds: outside, around the living room and kitchen, up the stairs, then the Allrum, Sovrum 1 and Sovrum 2. In Blender it's set at 15:30 on 1 April, when the sun shines in from the garden.
+28. The kitchen island in detail instead of a block, on both web pages and in Blender: drawers, dishwasher, sink with drainer, tap, hob and a hood up to the ceiling. The outside size and position are still the measured ones. The rest is read off the seller's kitchen photo: standard 60 + 60 + 60 + 80 + 40 cm modules. The living room side isn't in the photo, so it's a plain panel. The neighbours keep plain blocks.
+29. The balcony door in Sovrum 2 is a real door on both web pages and in Blender, not just an opening: glazed (as in the street photo), hinged on the plan's left and opening into the room (from the seller's drawing). It's drawn fully open, like the other doors.
+30. The balcony is now on the 3D page too, and looks the same there and in Blender: dark wooden slats, a handrail on posts, and a screen toward the neighbour up to the eaves. Its look and proportions are read off the street photo, not measured (`balcony` on the zone in `src/house-data.js`). The neighbours get the same one.
+31. Every other house in the row is mirrored, so the balconies meet in pairs, as in the street photo. Ours pairs with the neighbour on the right (facing the entrance). The balcony now reaches the boundary between the two houses: ≈2.98 m wide instead of ≈2.78.
+32. The uteplats (patio) is now on the 3D page too, paved, with a low fence ≈60 cm high (given) along both sides and the garden edge. The floor plan shows the fence as a dark line. Its look (dark slats like the balcony's) and the paving are assumed, and there's no gate. See `patio` on the zone in `src/house-data.js`. The neighbours' patios are unknown, so they keep grass.
+33. The boxed-in beam (Takbalk) over the island, with its light track and three spotlights, read off the seller's kitchen photo and scaled by the measured island: ≈38 cm wide, underside ≈2.11 m above the floor. Past the hood it gets thinner and runs to the garden wall. Its hall end isn't in the photo; it's assumed to stop at the wardrobe. The spotlights really light the island in 3D (on the web page, brighter than in reality, so they show by day). The plan shows it dashed.
+34. Photo comparison on the 3D page. The tour (now 56 seconds) backs up to where the seller's kitchen photo was taken, pauses, and a slider fades between a Blender render and the photo. "Compare with a real photo" goes straight there. The camera was worked out from points in the photo: 0.99 m from the left wall, 6.87 m from the garden wall, 1.14 m up, level, 25.6° to the right of the garden direction, 81° × 60° view. For this render only, the walls and ceiling are painted as in the photo.

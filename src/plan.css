@@ -1,0 +1,262 @@
+body {
+  margin: 0;
+  padding: 16px 24px 40px;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #f4f6f8;
+  color: #222;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+nav a {
+  margin-left: 16px;
+  color: #5a4a32;
+  font-size: 14px;
+}
+
+nav a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.note {
+  max-width: 1000px;
+  margin: 4px auto 16px;
+  color: #666;
+  font-size: 13px;
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.plan {
+  background: #fff;
+  border: 1px solid #dde3e8;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.plan h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.plan svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Plan drawing. Coordinates are meters, so sizes below are in meters too. */
+.room {
+  fill: #fbf7f0;
+  /* A hairline in the same colour hides seams between a room's rectangles. */
+  stroke: #fbf7f0;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.wall {
+  fill: #5a4a32;
+}
+
+.opening {
+  fill: #fff;
+  stroke: #5a4a32;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.dim line {
+  stroke: #444;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.dim text {
+  font-size: 0.28px;
+  text-anchor: middle;
+  fill: #333;
+}
+
+.room-label {
+  font-size: 0.34px;
+  text-anchor: middle;
+  fill: #555;
+}
+
+.room-label .room-size {
+  font-size: 0.4px;
+  font-weight: 600;
+  fill: #222;
+}
+
+.compass circle {
+  fill: #fff;
+  stroke: #888;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.compass .north {
+  fill: #b5462f;
+}
+
+.compass .south {
+  fill: #c8c8c8;
+}
+
+.compass-n {
+  font-size: 0.34px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #b5462f;
+}
+
+.side-label {
+  font-size: 0.32px;
+  text-anchor: middle;
+  fill: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.05px;
+}
+
+.outside {
+  fill: #fff;
+}
+
+.overhead {
+  stroke: #5a4a32;
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.door-leaf {
+  fill: #6b4a2e;
+}
+
+.door-swing {
+  fill: none;
+  stroke: #6b4a2e;
+  stroke-width: 1px;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.dim text.sideways {
+  text-anchor: start;
+  dominant-baseline: central;
+}
+
+.inner-wall {
+  fill: #8a7a62;
+}
+
+.outside-zone {
+  fill: #eceae4;
+  stroke: #c9c4b8;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.zone-label {
+  text-anchor: middle;
+  fill: #555;
+}
+
+.zone-label .zone-name {
+  font-weight: 600;
+  fill: #222;
+}
+
+.zone-label .zone-en {
+  font-style: italic;
+}
+
+.plan-info {
+  margin: 0 0 4px;
+  color: #666;
+  font-size: 12px;
+}
+
+.fixture-body {
+  fill: #ece6da;
+  stroke: #8a7a62;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.fixture-detail {
+  fill: none;
+  stroke: #a89a84;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.fixture-detail.lamp { fill: #f3c26b; rx: 50%; }
+.fixture-detail.dashed { stroke-dasharray: 4 3; }
+
+.fixture-label {
+  text-anchor: middle;
+  fill: #5a4a32;
+}
+
+.opening.window {
+  fill: #dfeaf2;
+}
+
+.break-line {
+  fill: none;
+  stroke: #8a8577;
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.stairs .step {
+  fill: none;
+  stroke: #b9b0a2;
+  stroke-width: 0.015;
+}
+.stairs .step.high { stroke-dasharray: 0.06 0.05; }
+.stairs .newel, .stairs .walk-arrow { fill: #b9b0a2; }
+.stairs .walk-line { fill: none; stroke: #b9b0a2; stroke-width: 0.02; }
+
+/* Keeps room names readable on top of the stairs' lines. */
+.zone-label:not(.outdoor) {
+  paint-order: stroke;
+  stroke: #fcf7f0;
+  stroke-width: 0.09;
+  stroke-linejoin: round;
+}
+
+.stairs .rail { stroke: #6b4a2e; stroke-width: 0.04; }
+
+.fence-line {
+  fill: none;
+  stroke: #3d2c24;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.fence-label {
+  text-anchor: middle;
+  fill: #555;
+}

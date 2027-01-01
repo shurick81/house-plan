@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+
+# Blender backups and outputs rebuilt by `npm run blender` / `npm run blender:render`
+*.blend[0-9]*
+blender/house.blend
+blender/house.json
+blender/house.mp4

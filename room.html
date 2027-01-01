@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>House Plan · Room demo</title>
+    <meta name="claude:search" content="An interactive 3D room with a window, a floor lamp and a wooden chair, modeled in Blender and shown live in the browser. Drag to look around, switch between day and evening, turn the lamp on, and move the sun to see how light falls through the window. A button shows the path-traced Blender render for comparison." />
+    <link rel="stylesheet" href="/src/room.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="panel">
+      <h1>Room demo</h1>
+      <p class="sub">Modeled in Blender, shown live in your browser</p>
+      <div class="seg" role="group" aria-label="Time of day">
+        <button type="button" data-mode="day" aria-pressed="true">Day</button>
+        <button type="button" data-mode="evening" aria-pressed="false">Evening</button>
+      </div>
+      <label class="row"><input id="lamp" type="checkbox" /> Lamp on</label>
+      <label for="sun-dir">Sun direction <output id="sun-dir-label"></output></label>
+      <input id="sun-dir" type="range" min="-60" max="60" step="1" value="20" />
+      <label for="sun-height">Sun height <output id="sun-height-label"></output></label>
+      <input id="sun-height" type="range" min="5" max="60" step="1" value="32" />
+      <button id="compare" type="button">Show Blender render</button>
+      <p class="hint">Drag to look around · scroll to zoom · right-drag to move</p>
+    </div>
+    <figure id="render" hidden>
+      <img alt="The same room rendered in Blender with Cycles" />
+      <figcaption>Blender (Cycles) render: light traced with bounces, about 3 minutes per image. The live view above is real time and approximates the bounced light.</figcaption>
+    </figure>
+    <nav id="nav"><a href="/">3D model</a><a href="/plan.html">Floor plans</a><a href="/room.html" aria-current="page">Room demo</a></nav>
+    <script type="module" src="/src/room.js"></script>
+  </body>
+</html>
