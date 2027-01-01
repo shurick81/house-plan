@@ -26,6 +26,7 @@ export const FIXTURE_MATERIALS = {
   dark: { color: 0x3a332c, roughness: 0.9, metalness: 0 },
   stained: { color: 0x3d2c24, roughness: 0.8, metalness: 0 }, // the balcony's dark wood
   appliance: { color: 0xf1f2f2, roughness: 0.25, metalness: 0 }, // white enamel
+  radiator: { color: 0xe9e4da, roughness: 0.4, metalness: 0 }, // the dining area's: aged white paint
   porcelain: { color: 0xf3f3f1, roughness: 0.12, metalness: 0 },
   mirror: { color: 0xd9dedf, roughness: 0.03, metalness: 1 },
   lace: { color: 0xd5d6d8, roughness: 0.9, metalness: 0 }, // the mirror cabinet's patterned frames
@@ -54,6 +55,7 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'wall-spots') return wallSpotsParts(f);
   if (f.build === 'frosted-window') return frostedWindowParts(f);
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
+  if (f.build === 'layered-radiator') return layeredRadiatorParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
   if (f.build === 'curtain-closet') return curtainClosetParts(f, ceilingHeight);
   if (f.build === 'floor-strips') return floorStripParts(f);
@@ -285,6 +287,50 @@ function frostedWindowParts(f) {
     parts.push({ name: 'window-handle', material: 'brass', tube: [[at, face - 0.03, h - 0.025], [at, face - 0.03, h + 0.025]], radius: 0.009 });
   }
   add('window-stay', 'steel', [u0 + 0.02, face - 0.012, u0 + 0.28, face - 0.004], [bottom + 0.02, bottom + 0.032]);
+  return parts;
+}
+
+// An older radiator on the garden wall: several panels behind each other, each a
+// ribbed sheet between two six-sided pipes. The valve and both pipes are at its +u end.
+function layeredRadiatorParts(f) {
+  const [u0, , u1] = f.rect;
+  const { bottom, panels, ribs, header, sheet, valve, feed, drain } = f;
+  const top = bottom + f.height;
+  const parts = [];
+  const tube = (name, material, points, radius) => parts.push({ name, material, tube: points, radius });
+  const pitch = (u1 - u0) / ribs;
+  const [hv, hh] = header.map((x) => x / 2); // half its depth and height
+  const [low, high] = [bottom + hh, top - hh]; // the pipes' middles
+  for (const v of panels) {
+    for (const h of [low, high]) {
+      const hexagon = [[-hv, -hh / 2], [0, -hh], [hv, -hh / 2], [hv, hh / 2], [0, hh], [-hv, hh / 2]];
+      parts.push({ name: 'radiator-header', material: 'radiator', rings: [u0, u1].map((u) => hexagon.map(([a, b]) => [u, v + a, h + b])) });
+      tube('radiator-plug', 'steel', [[u1, v, h], [u1 + 0.002, v, h]], 0.005);
+    }
+    // Seen from above: a flat back, and a front with a groove between the ribs.
+    const [back, front] = [v - sheet / 2, v + sheet / 2];
+    const inset = 0.004; // the sheet stops just short of the pipes' ends
+    const ribbed = Array.from({ length: ribs }, (_, i) => u0 + i * pitch).flatMap((u, i) => [
+      [u + (i ? 0.005 : inset), front], [u + pitch - 0.005, front], [u + pitch - (i === ribs - 1 ? inset : 0), front - 0.005],
+    ]);
+    const outline = [[u1 - inset, back], [u0 + inset, back], ...ribbed];
+    parts.push({ name: 'radiator-sheet', material: 'radiator', rings: [low, high].map((h) => outline.map(([u, v1]) => [u, v1, h])) });
+  }
+
+  // From the back panel's top, down through the valve to the floor; the valve's
+  // knob points away from the radiator. The return leaves the same panel's foot.
+  const v = panels[0];
+  tube('radiator-elbow', 'steel', [[u1, v, high], [feed.u, v, high], [feed.u, v, valve.h + 0.02]], 0.011);
+  tube('radiator-nut', 'steel', [[feed.u, v, valve.h + 0.035], [feed.u, v, valve.h + 0.05]], 0.016);
+  tube('radiator-valve', 'steel', [[feed.u, v, valve.h - 0.02], [feed.u, v, valve.h + 0.025]], 0.013);
+  tube('radiator-knob', 'radiator', [[feed.u + 0.025, v, valve.h], [valve.to, v, valve.h]], 0.019);
+  const [b0, b1] = feed.bend; // heights where it turns toward the wall
+  tube('radiator-pipe', 'radiator', [[feed.u, v, valve.h - 0.02], [feed.u, v, b1], [feed.u, feed.v, b0], [feed.u, feed.v, 0]], 0.009);
+  tube('radiator-pipe', 'radiator', [[u1, v, low], [drain.u, v, low], [drain.u, v, 0]], 0.009);
+  tube('radiator-nut', 'radiator', [[drain.u, v, low - 0.05], [drain.u, v, low - 0.005]], 0.013);
+
+  const [, v0, , v1] = f.rect;
+  parts.push({ name: 'outline', plan: 'body', outline: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });
   return parts;
 }
 

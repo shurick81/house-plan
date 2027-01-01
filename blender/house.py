@@ -99,6 +99,12 @@ def glass_material():
     clear, gloss = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeBsdfGlossy")
     gloss.inputs["Roughness"].default_value = 0.02
     fresnel, mix = nodes.new("ShaderNodeFresnel"), nodes.new("ShaderNodeMixShader")
+    # From behind, Fresnel turns the IOR around, as if the ray were inside solid
+    # glass, and the pane is black at shallow angles. Turn it back.
+    geometry, ior = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeMapRange")
+    ior.inputs["To Min"].default_value, ior.inputs["To Max"].default_value = 1.45, 1 / 1.45
+    links.new(geometry.outputs["Backfacing"], ior.inputs["Value"])
+    links.new(ior.outputs[0], fresnel.inputs["IOR"])
     links.new(fresnel.outputs[0], mix.inputs[0])
     links.new(clear.outputs[0], mix.inputs[1])
     links.new(gloss.outputs[0], mix.inputs[2])

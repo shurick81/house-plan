@@ -400,6 +400,25 @@ export const HOUSE = {
         ],
       },
       {
+        name: 'Matplats-element',
+        en: 'Dining area radiator',
+        // Under the narrow garden window, beside the patio door. Read off the
+        // seller's photo (`dining` in photo-view.js), not measured. Three panels
+        // behind each other. A curtain hides its left end, so the length is
+        // assumed: centred under the window.
+        build: 'layered-radiator',
+        rect: [0.48, 0.043, 1.475, 0.143],
+        bottom: 0.15,
+        height: 0.485,
+        panels: [0.056, 0.093, 0.13], // v of each one's middle, from the wall
+        ribs: 40, // along each panel
+        header: [0.026, 0.038], // depth and height of the pipes along the top and bottom
+        sheet: 0.016, // thickness of the panels between them
+        valve: { h: 0.54, to: 1.6 }, // `to`: u of the knob's end
+        feed: { u: 1.51, v: 0.035, bend: [0.21, 0.27] },
+        drain: { u: 1.5 },
+      },
+      {
         name: 'Garderob',
         en: 'Wardrobe',
         // In the hall's corner between the laundry and WC walls. Length 156 cm

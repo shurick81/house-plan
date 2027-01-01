@@ -159,6 +159,20 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The kitchen cabinets along the left wall, its ceiling edge and the garden wall's,
+  // the ceiling's joints: median 1 pixel, 14 at most, in a 3000 pixel wide photo.
+  dining: {
+    floor: 'ground',
+    room: 'dining',
+    title: 'the dining area',
+    u: 4.812,
+    v: 1.359,
+    height: 1.075,
+    turn: -90.05,
+    fov: 53.13, // a 24 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
   // The ceiling's edge along the right wall, the stairwell's corners, the lower
   // handrail, the hall floor's edge, the entrance beam and the front door: median 4
   // pixels, 9 at most, in a 3000 pixel wide photo. Except the front door's top, which
