@@ -3,10 +3,12 @@
 // Coordinates are the web model's: X length, Y up, Z width. house.py converts.
 import { writeFileSync } from 'node:fs';
 import {
-  HOUSE, WALL_NORMALS, checkZones, entranceWall, innerWalls, levels,
+  DOOR_HEIGHT, HOUSE, WALL_NORMALS, checkZones, entranceWall, innerWalls, levels,
   measuredSizes, outerDimensions, roofDimensions, slabOutline, stairGeometry, zoneArea, zoneToHouse,
 } from '../src/house-data.js';
-import { FIXTURE_MATERIALS, fixtureParts, outdoorParts } from '../src/fixtures.js';
+import { FIXTURE_MATERIALS, fixtureParts, outdoorParts, stairParts } from '../src/fixtures.js';
+import { FINISHES, MATERIALS, textureFiles } from '../src/finishes.js';
+import { surfacesByFinish } from '../src/surfaces.js';
 import { PALETTES } from '../src/house.js';
 import { PHOTO_VIEWS, photoPose } from '../src/photo-view.js';
 import { TOUR_DURATION, cameraPoseAt } from '../src/tour.js';
@@ -35,7 +37,8 @@ const toHouse = ([u0, v0, u1, v1]) => {
 const lift = ([u, v, h], level) => { const [x, z] = zoneToHouse(u, v); return [x, level.floor + h, z]; };
 // Parts (see fixtures.js) in house coordinates; null stays null.
 const placed = (parts, level) => parts?.filter((p) => p.material || p.light).map((p) => (p.light
-  ? { ...p, light: lift(p.light, level) }
+  ? { ...p, light: lift(p.light, level), ...(p.aim && { aim: lift(p.aim, level) }) }
+  : p.rings ? { ...p, rings: p.rings.map((ring) => ring.map((q) => lift(q, level))) }
   : p.cylinder ? { ...p, cylinder: zoneToHouse(...p.cylinder), y: p.y.map((h) => level.floor + h) }
   : p.tube
   ? { ...p, tube: p.tube.map((q) => lift(q, level)) }
@@ -84,26 +87,18 @@ for (let f = 0; f <= sunFrames; f++) {
 // Stairs and the slab with its stairwell, in house coordinates.
 const stair = stairGeometry();
 const flat = (outline) => outline.map(([u, v]) => zoneToHouse(u, v));
-const post = (p) => {
-  const [u0, v0, u1, v1] = p.rect;
-  return { ...p, outline: flat([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) };
-};
 const stairs = {
-  steps: stair.steps.map((s) => ({ ...s, outline: flat(s.outline) })),
-  posts: [stair.newel, ...stair.uprights].map(post),
-  // The 4 corners at each end of a rail, 4 cm wide and 6 cm high, as [x, y, z].
-  rails: stair.rails.map((r) => [r.from, r.to].map(([u, v, h]) =>
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
-      const [x, z] = zoneToHouse(u, v + a * 0.02);
-      return [x, h + b * 0.03, z];
-    }))),
+  steps: stair.steps.map((s) => ({ ...s, outline: flat(s.outline), tread: flat(s.tread) })),
+  board: HOUSE.stairs.nosing.thickness, // of the treads
+  parts: placed(stairParts(), levels()[0]),
 };
 const slabs = HOUSE.storeys.map((s) => flat(slabOutline(s.name)));
 
-// Ceiling lamps (assumed): one per room, more in large rooms, about 3.5 m apart.
+// Ceiling lamps (assumed): one per room, more in large rooms, about 3.5 m apart,
+// and none in closets and niches.
 const lamps = levels().flatMap((level) => (HOUSE.zones[level.name] ?? [])
   .filter((z) => !z.outside && !(z.en === 'Stairs' && level.name === HOUSE.stairs?.from))
-  .flatMap((z) => z.rects.flatMap(([u0, v0, u1, v1]) => {
+  .flatMap((z) => z.rects.filter(([u0, v0, u1, v1]) => Math.min(u1 - u0, v1 - v0) > 0.8).flatMap(([u0, v0, u1, v1]) => {
     const [nu, nv] = [Math.ceil((u1 - u0) / 3.5), Math.ceil((v1 - v0) / 3.5)];
     return Array.from({ length: nu * nv }, (_, i) => {
       const [x, z] = zoneToHouse(u0 + ((u1 - u0) * ((i % nu) + 0.5)) / nu, v0 + ((v1 - v0) * (Math.floor(i / nu) + 0.5)) / nv);
@@ -126,9 +121,26 @@ for (let i = -ROW.left; i <= ROW.right; i++) {
   });
 }
 
+// The finished faces per storey (so Blender can hide storeys), then per finish.
+function levelSurfaces() {
+  const upper = levels()[1].floor;
+  const byLevel = [{}, {}];
+  for (const [name, faces] of Object.entries(surfacesByFinish())) {
+    for (const f of faces) {
+      const level = Math.min(...f.corners.map((c) => c[1])) < upper - 0.01 ? 0 : 1;
+      (byLevel[level][name] ??= []).push(f);
+    }
+  }
+  return byLevel;
+}
+
 const data = {
   photoViews: Object.values(PHOTO_VIEWS).map((view) => ({ ...view, ...photoPose(view) })),
   fixtureMaterials: FIXTURE_MATERIALS,
+  materials: MATERIALS,
+  doorHeight: DOOR_HEIGHT,
+  finishes: Object.fromEntries(Object.entries(FINISHES).map(([name, f]) => [name, { ...f, files: textureFiles(name) }])),
+  surfaces: levelSurfaces(),
   house: HOUSE, outer, roof: roofDimensions(), storeys, stairs, slabs, lamps, neighbours, palettes: PALETTES,
   fps: FPS, tour, tourSun: sunAt(TOUR_SUN.day, TOUR_SUN.minutes), sunDay,
   stills: { morning: sunAt(91, 600), afternoon: sunAt(91, 930), evening: sunAt(91, 1290) },

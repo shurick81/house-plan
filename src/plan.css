@@ -236,7 +236,7 @@ main {
   stroke-width: 0.015;
 }
 .stairs .step.high { stroke-dasharray: 0.06 0.05; }
-.stairs .newel, .stairs .walk-arrow { fill: #b9b0a2; }
+.stairs .walk-arrow { fill: #b9b0a2; }
 .stairs .walk-line { fill: none; stroke: #b9b0a2; stroke-width: 0.02; }
 
 /* Keeps room names readable on top of the stairs' lines. */
@@ -247,7 +247,9 @@ main {
   stroke-linejoin: round;
 }
 
-.stairs .rail { stroke: #6b4a2e; stroke-width: 0.04; }
+.stairs .rail-outline { stroke: #7d766a; stroke-width: 0.07; }
+.stairs .rail { stroke: #f1efea; stroke-width: 0.045; }
+.stairs .post { fill: #f1efea; stroke: #7d766a; stroke-width: 0.012; }
 
 .fence-line {
   fill: none;

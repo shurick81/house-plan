@@ -11,6 +11,9 @@
 // calculated: 9.77 m was measured from the door (inside face of the entrance
 // recess's back wall) to the window wall, plus the recess's 1.00 m reach
 // into the house. The wall thickness follows the seller's floor plans.
+// Inner doorways are open up to this height, with wall above them.
+export const DOOR_HEIGHT = 2.1;
+
 export const HOUSE = {
   inner: { length: 10.77, width: 6.06, height: 6 },
   innerMeasured: { width: 6.06, doorToWindowWall: 9.77 },
@@ -107,7 +110,15 @@ export const HOUSE = {
           opens: 'outward',
           openAngle: 90,
           leafThickness: 0.06,
+          // White inside, with a six-pane window in its middle. Read off the
+          // seller's hall photo, not measured; the outside's colour is assumed.
+          whiteInside: true,
+          pane: { width: 0.42, bottom: 1.05, top: 1.78, columns: 2, rows: 3, bar: 0.025 },
         },
+        // The WC's frosted window, beside the door in the same back wall, with
+        // `center` as for the door. Read off the seller's photo and the owners'
+        // video (wall tiles), not measured. Its frame is a fixture (WC-fönster).
+        windows: [{ center: -0.66, width: 0.55, height: 0.5, sill: 1.475, measured: false }],
       },
     ],
   },
@@ -119,6 +130,12 @@ export const HOUSE = {
   // Each zone is one or more rectangles [u0, v0, u1, v1]. `outside` zones lie
   // beyond the walls (negative v is the garden side). Space inside the house
   // that no zone covers is drawn as wall. `doorways` join neighbouring zones.
+  //
+  // `finish` names what covers the room's `floor`, `walls` and `ceiling` (white
+  // if left out), from finishes.js. `areas` are parts of a wall with another
+  // finish: `side` is 'left', 'right', 'garden' or 'entrance'; `from` and `to`
+  // run along it (u or v), `bottom` and `top` are heights above the floor. Left
+  // out, they reach the wall's ends. Read off the seller's photos.
   //
   // Measured vs calculated: `measured` holds the sizes taken on site (facts):
   // `width` is the u extent, `depth` the v extent. Everything else is
@@ -133,25 +150,62 @@ export const HOUSE = {
         en: 'Kitchen, living & dining',
         labelAt: [4.45, 3.8], // beside the kitchen island, clear of its dimensions
         // Open plan; along the left wall the kitchen runs down to the laundry.
-        rects: [[0, 0, 6.06, 5.62], [0, 5.62, 4.12, 6.65]],
+        rects: [[0, 0, 6.06, 5.62], [0, 5.62, 4.12, 6.61]],
+        finish: {
+          floor: 'oak',
+          walls: 'light-grey',
+          areas: [
+            { side: 'left', finish: 'plaster' },
+            { side: 'left', from: 2.61, to: 4.61, bottom: 0.9, top: 1.4, finish: 'black-tiles' },
+            { side: 'entrance', finish: 'navy' }, // around the laundry door
+          ],
+        },
       },
-      { name: 'Trappa', en: 'Stairs', rects: [[4.24, 5.75, 6.06, 7.52]] },
+      // With the nook under the upper flight, which opens to the hall, and the closet
+      // in the nook's far wall (see the fixture Klädskåp). From the seller's hall
+      // photo; how far the nook goes in, and the closet's depth, are assumed.
+      {
+        name: 'Trappa',
+        en: 'Stairs',
+        rects: [[4.24, 5.75, 6.06, 7.52], [4.24, 7.52, 5.1, 8.25]],
+        finish: { floor: 'oak', walls: 'white' },
+      },
       {
         name: 'Hall',
         en: 'Hall',
-        // Down past the WC to the entrance recess, and under the end of the stairs.
-        rects: [[1.62, 6.65, 4.12, 8.09], [2.95, 8.09, 4.12, 9.77], [4.12, 7.64, 6.06, 8.45]],
+        // Down past the WC to the entrance recess. The second and third rectangles
+        // are the wardrobe, behind a short wall at its kitchen end that turns the
+        // corner. The walls follow the seller's hall photo (see photo-view.js), which
+        // differs from the drawing: there's no passage beside the storage room.
+        rects: [[2.44, 6.61, 4.12, 8.16], [1.62, 6.69, 2.36, 8.16], [2.36, 6.88, 2.44, 8.16], [2.83, 8.16, 4.12, 9.77]],
+        finish: { floor: 'hall-tiles', walls: 'sage' },
       },
       // Behind the entrance recess's back wall, beside the laundry.
-      { name: 'WC', en: 'Toilet', rects: [[1.62, 8.21, 2.83, 9.77]] },
+      {
+        name: 'WC',
+        en: 'Toilet',
+        labelAt: [2.44, 9.36], // clear of the toilet and the washbasin
+        // 0.89 m wide, as on the seller's drawing, in the photo and in the video.
+        // Its hall-side wall is 45 cm past the wardrobe's front (given), which the
+        // hall photo confirms. That leaves 36 cm between it and the (measured)
+        // laundry, drawn as wall.
+        rects: [[1.86, 8.21, 2.75, 9.77]],
+        finish: {
+          floor: 'charcoal-tiles', // assumed: no photo shows it
+          walls: 'white-tiles',
+          areas: ['left', 'right', 'garden', 'entrance'].map((side) => ({ side, top: 0.4, finish: 'charcoal-tiles' })),
+        },
+      },
       {
         name: 'Tvättstuga',
         en: 'Laundry',
         measured: { width: 1.5, depth: 4.0 },
         // Against the left and entrance walls (its window is in the entrance wall).
         rects: [[0, 6.77, 1.5, 10.77]],
+        finish: { floor: 'laundry-tiles', walls: 'textured-white' },
       },
-      { name: 'Förråd', en: 'Storage', rects: [[4.24, 8.57, 6.06, 10.77]] },
+      // No photo; its finish is assumed.
+      { name: 'Förråd', en: 'Storage', rects: [[4.24, 8.57, 6.06, 10.77]], finish: { floor: 'hall-tiles', walls: 'white' } },
       {
         name: 'Uteplats',
         en: 'Patio',
@@ -176,15 +230,21 @@ export const HOUSE = {
       },
     ],
     'Upper floor': [
-      { name: 'Sovrum 1', en: 'Bedroom 1', measured: { width: 3.15, depth: 4.23 }, rects: [[0, 0, 3.15, 4.23]] },
-      { name: 'Sovrum 2', en: 'Bedroom 2', measured: { width: 2.78, depth: 4.23 }, rects: [[3.28, 0, 6.06, 4.23]] },
-      { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.94, depth: 1.26 }, rects: [[0, 4.35, 1.94, 5.61]] },
-      { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.8, depth: 1.29 }, rects: [[4.26, 4.35, 6.06, 5.64]] },
+      { name: 'Sovrum 1', en: 'Bedroom 1', measured: { width: 3.15, depth: 4.23 }, rects: [[0, 0, 3.15, 4.23]], finish: { floor: 'oak', walls: 'pink-greige' } },
+      { name: 'Sovrum 2', en: 'Bedroom 2', measured: { width: 2.78, depth: 4.23 }, rects: [[3.28, 0, 6.06, 4.23]], finish: { floor: 'oak-red', walls: 'peach' } },
+      // No photos of the closets; their finishes are assumed.
+      { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.94, depth: 1.26 }, rects: [[0, 4.35, 1.94, 5.61]], finish: { floor: 'oak-red', walls: 'white' } },
+      { name: 'Klk', en: 'Walk-in closet', measured: { width: 1.8, depth: 1.29 }, rects: [[4.26, 4.35, 6.06, 5.64]], finish: { floor: 'oak-red', walls: 'white' } },
       // Bathroom and stairs get the depth left between the closets and the
       // Allrum; their widths come from the drawing.
-      { name: 'Bad', en: 'Bathroom', rects: [[0, 5.73, 2.07, 7.65]] },
-      { name: 'Trappa', en: 'Stairs', rects: [[4.26, 5.76, 6.06, 7.65]] },
-      { name: 'Hall', en: 'Landing', rects: [[2.19, 4.35, 4.14, 7.77]] },
+      { name: 'Bad', en: 'Bathroom', rects: [[0, 5.73, 2.07, 7.65]], finish: { floor: 'bath-floor-tiles', walls: 'bath-tiles' } },
+      { name: 'Trappa', en: 'Stairs', rects: [[4.26, 5.76, 6.06, 7.65]], finish: { floor: 'oak-red', walls: 'white' } },
+      {
+        name: 'Hall',
+        en: 'Landing',
+        rects: [[2.19, 4.35, 4.14, 7.77]],
+        finish: { floor: 'oak-red', walls: 'white', areas: [{ side: 'left', finish: 'leaf-wallpaper' }] },
+      },
       {
         name: 'Allrum',
         en: 'Family room',
@@ -193,6 +253,7 @@ export const HOUSE = {
         // counts as measured.
         measured: { depth: 3.0 },
         rects: [[0, 7.77, 6.06, 10.77]],
+        finish: { floor: 'oak', walls: 'greige' },
       },
       // Only along Sovrum 2 (the right bedroom), out to the boundary with the
       // neighbour, whose mirrored balcony meets it there. Depth from the drawing.
@@ -257,10 +318,10 @@ export const HOUSE = {
         en: 'Ceiling box',
         // The boxed-in beam over the island, with a light track. Nothing is
         // measured: read off the seller's kitchen photo, scaled by the island.
-        // Its hall end is outside the photo; assumed to stop at the wardrobe.
+        // Its hall end is at the navy wall (another of the seller's photos).
         build: 'ceiling-box',
         overhead: true, // hangs from the ceiling: dashed on the plan
-        rect: [1.99, 2.36, 2.37, 6.53],
+        rect: [1.99, 2.36, 2.37, 6.61],
         bottom: 2.11, // the boxes' undersides, above the floor
         // Past the hood it carries on to the garden wall, thinner and shallower.
         thin: { rect: [2.28, 0, 2.37, 2.36], bottom: 2.21 },
@@ -304,12 +365,12 @@ export const HOUSE = {
         en: 'Tall cabinets',
         // Up to the ceiling, on down to the laundry wall: oven and microwave,
         // fridge-freezer and pantry. Read off the seller's kitchen photo, not
-        // measured; standard widths, which leave 4 cm at the laundry wall.
-        rect: [0, 4.61, 0.6, 6.65],
+        // measured; standard widths, which just fill the run to the laundry wall.
+        rect: [0, 4.61, 0.6, 6.61],
         height: 2.4,
         measured: { width: 0.6, fromLeft: 0 },
         build: 'tall-cabinets',
-        labelRect: [0, 5.81, 0.6, 6.65], // on the pantry
+        labelRect: [0, 5.81, 0.6, 6.61], // on the pantry
         overhang: 0.02, // the fronts line up with the floor cabinets'
         toeKick: 0.16,
         top: 2.33, // of the doors; a cornice fills the rest
@@ -335,11 +396,124 @@ export const HOUSE = {
         name: 'Garderob',
         en: 'Wardrobe',
         // In the hall's corner between the laundry and WC walls. Length 156 cm
-        // (measured) along the laundry wall; 45 cm narrower than the WC, whose
-        // width is calculated, so this width is too. Height assumed.
-        rect: [1.62, 6.53, 2.38, 8.09],
-        height: 2.1,
+        // (measured) along the laundry wall, taken to include the short wall at its
+        // kitchen end. Its front is 45 cm short of the WC's hall-side wall (given).
+        // The rest is read off the seller's hall photo, not measured: two sliding
+        // mirror doors in white frames, one behind the other, under a double track.
+        build: 'sliding-wardrobe',
+        rect: [1.62, 6.61, 2.44, 8.16],
+        labelRect: [1.62, 6.69, 2.32, 8.16],
+        height: 2.12, // top of the track
         measured: { depth: 1.56 },
+        opening: [6.88, 8.16], // v
+        front: 2.44, // u of the track's front
+        soffit: 2.32, // u of the wall above the track
+        track: 0.045, // height of its front
+        frame: 0.027, // width of the doors' frames
+        // `face` is the u of each door's front, as they stand in the photo.
+        doors: [{ from: 7.5, to: 8.155, face: 2.375 }, { from: 6.9, to: 7.63, face: 2.415 }],
+        post: [2.34, 2.445], // white board on the short wall's kitchen side (u)
+      },
+      {
+        name: 'Klädskåp',
+        en: 'Closet under the stairs',
+        // In the far wall of the nook under the stairs: a hole in the wall with a
+        // shelf and a rail, and a curtain in front. Read off the seller's hall
+        // photo, not measured. Its left end is outside the photo, so the
+        // hole's and the curtain's width are assumed, like the depth.
+        build: 'curtain-closet',
+        rect: [4.24, 7.68, 5.1, 8.25],
+        height: 2.4,
+        wall: 0.05, // thickness of the wall with the hole
+        hole: { u: [4.29, 5.04], y: [0.09, 1.82] },
+        shelf: 1.52,
+        rail: 1.3,
+        curtain: { u: [4.42, 5.06], y: [0.02, 1.85], rods: [1.9, 1.95] },
+        soffit: [7.52, 2.05], // closes the gap beside the upper flight: from v, and its underside
+        // The nook's opening to the hall: boards on both sides, up to the ceiling.
+        opening: { u: 4.12, v: [6.9, 7.65], casing: [0.055, 0.09] },
+      },
+      {
+        name: 'Entrébalk',
+        en: 'Entrance beam',
+        // Boxed-in beam along the entrance wall, and the boards around the front
+        // door. Read off the seller's hall photo, not measured.
+        build: 'entrance-trim',
+        overhead: true,
+        rect: [2.83, 9.585, 4.12, 9.77],
+        bottom: 2.22,
+        door: { u: [3.03, 3.93], height: 2.1, casing: 0.09 }, // has to match the recess's door
+      },
+      {
+        name: 'Handfat',
+        en: 'Washbasin',
+        // On the WC's left wall, by the entrance wall. Read off the seller's WC
+        // photo, not measured: sizes follow from 20 cm wall tiles (assumed).
+        build: 'basin',
+        rect: [1.86, 9.155, 2.18, 9.61],
+        height: 0.86, // of the rim
+        bulge: { depth: 0.045, height: 0.075 }, // how far the bowl sticks out of the front, and down it
+        body: 0.75, // the porcelain's underside
+        panel: { bottom: 0.63, slot: [0.668, 0.702], margin: 0.04 }, // heights; `margin` is beside the slot
+        bowl: { rect: [1.93, 9.2, 2.155, 9.53], depth: 0.08 },
+        tap: { at: [1.96, 9.565], reach: 0.11 },
+        drain: { at: [1.96, 9.39], trap: [0.53, 0.66] },
+        // Two pipes from under the basin, then along the wall to behind the toilet.
+        supply: { fromWall: 0.03, to: 8.25, pipes: [{ v: 9.545, h: 0.135 }, { v: 9.58, h: 0.1 }], clamps: [0.4, 0.62] },
+      },
+      {
+        name: 'Toalett',
+        en: 'Toilet',
+        // Against the WC's garden wall, facing the entrance. From the same photo,
+        // which shows only its left front: the far side and the foot are assumed.
+        build: 'toilet',
+        rect: [2.24, 8.21, 2.6, 8.91],
+        height: 0.83, // top of the cistern
+        rim: 0.375,
+        lid: { from: 0.26, thickness: 0.035 }, // `from` the wall
+        cistern: { depth: [0.235, 0.2], width: [0.36, 0.33] }, // at its bottom and top
+      },
+      {
+        name: 'Spegelskåp',
+        en: 'Mirror cabinet',
+        // On the wall above the toilet. Left edge, depth, underside and the
+        // left door's width from the seller's photo; the rest judged by eye from
+        // the owners' video. Not measured.
+        build: 'mirror-cabinet',
+        overhead: true, // dashed on the plan
+        rect: [1.95, 8.21, 2.65, 8.32],
+        bottom: 1.37,
+        height: 0.45,
+        frame: 0.055, // width of the doors' frames
+        doors: [{ width: 0.32, knob: 'right' }, { width: 0.38, knob: 'left' }], // from the left wall
+      },
+      {
+        name: 'WC-fönster',
+        en: 'Toilet window',
+        // Frame and pane of the recess's window, seen from the WC. `rect` is the
+        // opening through the wall and has to match that window.
+        build: 'frosted-window',
+        overhead: true, // the plan draws the opening itself
+        rect: [2.095, 9.77, 2.645, 9.97],
+        bottom: 1.475,
+        height: 0.5,
+        casing: 0.065, // width of the boards around it, on the wall
+        frame: { left: 0.09, right: 0.11, bottom: 0.075, top: 0.075 }, // by u: `right` has the handles
+      },
+      {
+        name: 'WC-lampa',
+        en: 'Toilet lamp',
+        // Three spotlights above the washbasin (and its mirror, which isn't
+        // modelled). Judged by eye from the owners' video, not measured.
+        build: 'wall-spots',
+        overhead: true,
+        rect: [1.86, 9.0, 1.98, 9.74],
+        wall: 1.86, // u of the wall it's on
+        at: [9.37, 2.15], // v and height of its middle
+        spots: [9.03, 9.37, 9.71], // along the bar (v)
+        out: 0.09, // from the wall to the spots
+        aim: [2.37, 9.0], // the spot on the floor they lean toward
+        beam: 130, // degrees
       },
     ],
   },
@@ -347,25 +521,51 @@ export const HOUSE = {
   // steps) in the turn, as on the seller's drawings. It climbs away from the
   // kitchen-side doorway along the garden side of `rect`, turns at the outer
   // wall and comes back to the landing, where the floor's edge is at u = `topEdge`.
-  // Nothing is measured: `risers` and `width` are normal values for this height
-  // and space (15 × 18 cm; the treads come out at about 24 cm on the walking line).
+  // Nothing is measured. The steps are counted in the owners' video. The foot, the
+  // lower rail and its post are read off the seller's photo from the hall, whose
+  // camera is known (`living` in photo-view.js), to within a few cm; the other
+  // rails are judged by eye from the video and two more photos.
   stairs: {
     from: 'Ground floor',
-    rect: [4.24, 5.76, 6.06, 7.52],
+    rect: [4.185, 5.76, 6.06, 7.52],
     topEdge: 4.14,
     wellEdge: 4.26, // the upper floor carries on this far over the first flight
     width: 0.85,
-    risers: 15,
-    handrailHeight: 0.9,
+    risers: 16,
+    cornerTreads: [6, 10], // the treads in the turn's two corners, counted from the foot
+    nosing: { thickness: 0.035, overhang: 0.025 }, // the treads stick out over the risers
+    stringer: { above: 0.05, thickness: 0.03 }, // the white boards along the sides, above the treads' front edges
+    // The wall between the flights. Upstairs it's a low one (its height is assumed).
+    innerWall: { from: 4.145, height: 3.6 },
+    post: 0.095, // square, just outside the steps' open side
+    railRadius: 0.024,
+    // Straight, separate handrails: ends as [u, v, height above the ground floor].
+    // Each bracket is `at` a share of the way up, on the wall or post whose face
+    // is at `face`, in the direction `across` (u or v).
+    rails: [
+      { // the open living-room side, on two posts
+        from: [4.13, 5.83, 0.99], to: [5.95, 5.83, 1.83], across: 'v',
+        brackets: [{ at: 0.18, face: 5.76, post: true }, { at: 0.965, face: 5.76, post: true }],
+      },
+      { // the end wall
+        from: [5.99, 5.8, 1.87], to: [5.99, 7.36, 2.5], across: 'u',
+        brackets: [{ at: 0.1, face: 6.06 }, { at: 0.85, face: 6.06 }],
+      },
+      { // the upper flight; its upper bracket isn't in the video, so it's assumed
+        from: [5.96, 7.45, 2.5], to: [4.3, 7.45, 3.52], across: 'v',
+        brackets: [{ at: 0.1, face: 7.52 }, { at: 0.88, face: 7.65 }],
+      },
+    ],
     measured: false,
   },
   // Places between zones with no wall at all, open up to the ceiling: the
-  // stairs' living-room side (it has a handrail instead) and their foot.
+  // stairs' living-room side (it has a handrail instead), their foot, and the
+  // hall's opening to the nook under them.
   open: {
-    'Ground floor': [[4.12, 5.62, 6.06, 5.75], [4.12, 5.75, 4.24, 6.6]],
+    'Ground floor': [[4.12, 5.62, 6.06, 5.75], [4.12, 5.75, 4.24, 6.6], [4.12, 6.9, 4.24, 7.65]],
   },
   doorways: {
-    'Ground floor': [[0.7, 6.65, 1.35, 6.77], [2.83, 8.5, 2.95, 9.4]],
+    'Ground floor': [[0.7, 6.61, 1.35, 6.77], [2.75, 8.78, 2.83, 9.55]],
     'Upper floor': [
       [2.3, 4.23, 2.95, 4.35],
       [3.4, 4.23, 4.05, 4.35],
@@ -556,13 +756,13 @@ export function innerWalls(level, house = HOUSE) {
 }
 
 // The stairs worked out step by step, in the zone frame (heights in meters
-// above the ground floor). The steps are spaced evenly along the walking line,
-// the middle of the flight. Returns `riser` and `tread` sizes; `steps`, each an
-// outline [[u, v], ...] from `bottom` to `top`; the `walkLine`; the `newel`
-// post in the turn, the `rails` along the inner edge of both flights and the
-// open living-room side, and the `uprights` (one per step) under the latter.
+// above the ground floor). Returns the `riser` height; `steps`, each an `outline`
+// [[u, v], ...] from `bottom` to `top`, and its `tread`, the outline of the board
+// on it; the `walkLine` up the middle, evenly spaced by step; `rails`; the `posts`
+// and the `innerWall` between the flights, as { rect, bottom, top }; and the
+// `stringers`: points { at: [u, v], in: [u, v], top } along each side.
 export function stairGeometry(house = HOUSE) {
-  const { from, rect, topEdge, width, risers, handrailHeight } = house.stairs;
+  const { from, rect, topEdge, width, risers, cornerTreads, nosing, stringer, innerWall, post, rails } = house.stairs;
   const all = levels(house);
   const i = all.findIndex((l) => l.name === from);
   const base = all[i].floor;
@@ -577,7 +777,6 @@ export function stairGeometry(house = HOUSE) {
   const turn = Math.PI * radius;
   const length = first + turn + (uc - topEdge);
   const count = risers - 1; // the last riser lands on the upper floor
-  const tread = length / count;
 
   // Across the stairs at distance s along the walking line: inner, middle, outer.
   const across = (s) => {
@@ -591,50 +790,70 @@ export function stairGeometry(house = HOUSE) {
     const reach = half / Math.max(Math.abs(d[0]), Math.abs(d[1])); // out to the walls
     return [gap, radius, reach].map((r) => [uc + d[0] * r, vc + d[1] * r]);
   };
-  const corners = [[first + (turn * 1) / 4, [u1, v0]], [first + (turn * 3) / 4, [u1, v1]]];
+  const corners = [[first + turn / 4, [u1, v0]], [first + (turn * 3) / 4, [u1, v1]]];
   const bends = [first, first + turn];
 
-  const steps = [];
-  for (let n = 0; n < count; n++) {
-    const [a, b] = [n * tread, (n + 1) * tread];
+  // Distance s at step n's front edge (0 = the foot), and the other way around.
+  // The corners fall in the middle of their treads; steps are even in between.
+  const marks = [[0, 0], ...corners.map(([s], k) => [cornerTreads[k] - 0.5, s]), [count, length]];
+  const convert = (x, a, b) => {
+    const k = Math.max(1, marks.findIndex((m) => x <= m[a] + 1e-9));
+    const [p, q] = [marks[k - 1], marks[k]];
+    return p[b] + ((x - p[a]) / (q[a] - p[a])) * (q[b] - p[b]);
+  };
+  const distance = (n) => convert(n, 0, 1);
+  const stepAt = (s) => convert(s, 1, 0);
+
+  const strip = (a, b) => {
     const inside = (s) => s > a + 1e-6 && s < b - 1e-6;
-    const outline = [
+    return [
       across(a)[0], across(a)[2],
       ...corners.filter(([s]) => inside(s)).map(([, p]) => p),
       across(b)[2], across(b)[0],
-      ...bends.filter(inside).map((s) => across(s)[0]),
+      ...bends.filter(inside).reverse().map((s) => across(s)[0]),
     ];
+  };
+  const steps = [];
+  for (let n = 0; n < count; n++) {
+    const [a, b] = [distance(n), distance(n + 1)];
     const top = base + (n + 1) * riser;
     // Each step reaches just below the one before it, which closes the riser.
-    steps.push({ outline, top, bottom: Math.max(base, top - riser - 0.04) });
+    steps.push({ outline: strip(a, b), tread: strip(a - nosing.overhang, b), top, bottom: Math.max(base, top - riser - 0.04) });
   }
 
   const walkLine = [];
-  for (let k = 0; k <= 48; k++) walkLine.push(across((length * k) / 48)[1]);
+  for (let k = 0; k <= 48; k++) walkLine.push(across(distance((count * k) / 48))[1]);
 
-  const railAt = (s) => base + (s / tread + 0.5) * riser + handrailHeight;
-  const rails = [
-    { from: [u0, vc, railAt(0)], to: [uc, vc, railAt(first)] },
-    { from: [uc, vc, railAt(first + turn)], to: [topEdge, vc, railAt(length)] },
+  // A side of the stairs between two distances, `inward` being the way in from it.
+  const side = (a, b, which, inward, cover = 0) => {
+    const points = [];
+    for (let k = 0; k <= 16; k++) {
+      const s = a + ((b - a) * k) / 16;
+      const at = across(s)[which];
+      points.push({
+        at: at.map((x, j) => x - inward[j] * cover),
+        in: at.map((x, j) => x + inward[j] * stringer.thickness),
+        top: base + (stepAt(s) + 1) * riser + stringer.above,
+      });
+    }
+    return points;
+  };
+  const [[c1], [c2]] = corners;
+  const stringers = [
+    { points: side(0, c1, 2, [0, 1], 0.005), open: true }, // covers the steps' ends, down to the floor
+    { points: side(c1, c2, 2, [-1, 0]) },
+    { points: side(c2, length, 2, [0, -1]) },
+    { points: side(first + turn, length, 0, [0, 1]) },
   ];
-  // Open side: along the outer edge of the first flight and into the turn.
-  const vo = v0 + 0.03;
-  const along = (u) => (u <= uc ? u - u0 : first + Math.atan((u - uc) / half) * radius);
-  rails.push({ from: [u0, vo, railAt(0)], to: [uc, vo, railAt(first)] });
-  rails.push({ from: [uc, vo, railAt(first)], to: [u1, vo, railAt(along(u1))] });
-  const railTop = (u) => (u <= uc
-    ? railAt(u - u0)
-    : railAt(first) + ((u - uc) / (u1 - uc)) * (railAt(along(u1)) - railAt(first)));
-  const uprights = steps
-    .map(({ outline, top }) => {
-      const edge = outline.filter(([, v]) => Math.abs(v - v0) < 1e-6).map(([u]) => u);
-      if (edge.length < 2) return null;
-      const u = (Math.min(...edge) + Math.max(...edge)) / 2;
-      return { rect: [u - 0.015, vo - 0.015, u + 0.015, vo + 0.015], bottom: top, top: railTop(u) - 0.03 };
-    })
-    .filter(Boolean);
-  const newel = { rect: [uc - gap, vc - gap, uc + gap, vc + gap], bottom: base, top: railAt(first + turn) + 0.05 };
-  return { riser, tread, steps, walkLine, rails, newel, uprights };
+
+  const posts = rails.flatMap(({ from: a, to: b, brackets }) => brackets.filter((m) => m.post).map(({ at, face }) => {
+    const [u, , h] = a.map((x, k) => x + (b[k] - x) * at);
+    return { rect: [u - post / 2, face - post, u + post / 2, face], bottom: base, top: base + h - 0.05 };
+  }));
+  return {
+    riser, steps, walkLine, rails, posts, stringers,
+    innerWall: { rect: [innerWall.from, vc - gap, uc + gap, vc + gap], bottom: base, top: base + innerWall.height },
+  };
 }
 
 // Outline [[u, v], ...] of the floor slab above a storey, with the stairwell

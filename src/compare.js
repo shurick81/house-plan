@@ -6,6 +6,22 @@ export function createCompare() {
   const photo = document.getElementById('compare-photo');
   const slider = document.getElementById('compare-slider');
 
+  // Some views also have a silent clip, shown instead of the two pictures.
+  const video = document.getElementById('compare-video');
+  const videoButton = document.getElementById('compare-video-toggle');
+  function showVideo(on) {
+    root.classList.toggle('video', on);
+    videoButton.textContent = on ? 'Back to photo' : 'Play video';
+    if (on) {
+      const src = `./views/${shown.name}-video.mp4`;
+      if (video.getAttribute('src') !== src) video.src = src; // not loaded until asked for
+      video.currentTime = 0;
+      video.play().catch(() => {}); // stopped before it started
+    } else video.pause();
+  }
+  videoButton.addEventListener('click', () => showVideo(!root.classList.contains('video')));
+  video.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+
   const mix = () => {
     photo.style.opacity = String(slider.value / 100);
   };
@@ -25,9 +41,12 @@ export function createCompare() {
     // Shows a view from photo-view.js, or nothing for null.
     show(view) {
       if (view === shown) return;
+      if (shown) showVideo(false);
       shown = view;
       if (shown) {
         load(shown);
+        videoButton.hidden = !shown.video;
+        video.setAttribute('aria-label', `Video of ${shown.title}`);
         slider.value = '0'; // start at the render, closest to the 3D view
         mix();
       }

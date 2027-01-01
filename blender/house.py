@@ -33,7 +33,7 @@ HOUSE, OUTER, ROOF, STOREYS = DATA["house"], DATA["outer"], DATA["roof"], DATA["
 L, W, H = (HOUSE["inner"][k] for k in ("length", "width", "height"))
 T = HOUSE["wallThickness"]
 FPS = DATA["fps"]
-DOOR_HEIGHT = 2.1  # inner doorways, as in src/house.js
+DOOR_HEIGHT = DATA["doorHeight"]  # inner doorways
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -107,19 +107,60 @@ def glass_material():
     return mat
 
 
+def shared_material(name, key):
+    m = DATA["materials"][key]
+    return material(name, linear(m["color"]), m["roughness"], Metallic=m["metalness"])
+
+
+def finish_material(name):
+    """A room finish (src/finishes.js): a colour, or an image that repeats. The
+    faces' UVs are in meters, so they're divided by the size one image covers."""
+    f = DATA["finishes"][name]
+    mat = material(f"Finish {name}", linear(f.get("color", f.get("colors", [0])[len(f.get("colors", [0])) // 2])), f["roughness"])
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    if not f["files"]["color"]:
+        return mat
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1 / f["size"][0], 1 / f["size"][1], 1)
+    links.new(nodes.new("ShaderNodeUVMap").outputs[0], mapping.inputs["Vector"])
+
+    def image(file, space):
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(os.path.join(HERE, "..", "public", "textures", file), check_existing=True)
+        node.image.colorspace_settings.name = space
+        if not node.image.packed_file:
+            node.image.pack()  # so house.blend works without the files
+        links.new(mapping.outputs["Vector"], node.inputs["Vector"])
+        return node.outputs["Color"]
+
+    links.new(image(f["files"]["color"], "sRGB"), bsdf.inputs["Base Color"])
+    if f["files"]["relief"]:
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = f["relief"]
+        links.new(image(f["files"]["relief"], "Non-Color"), bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
 SHARED = {
-    "inner": material("Inner wall", linear(0xEBE5DA), 0.9),
-    "fixture": material("Fixtures", linear(0xEEEAE2), 0.5),
-    "door": material("Door", linear(0x6B4A2E), 0.6),
-    "handle": material("Handle", linear(0xC8C8C8), 0.3, Metallic=0.8),
+    "inner": shared_material("Inner wall", "inner"),
+    "fixture": shared_material("Fixtures", "fixture"),
+    "door": shared_material("Door", "door"),
+    "door inside": shared_material("Door inside", "doorInside"),
+    "handle": shared_material("Handle", "handle"),
     "frame": material("Window frame", linear(0xF2F2F0), 0.4),
-    "oak": material("Oak floor", linear(0xB98F62), 0.45),
+    "oak": shared_material("Oak floor", "oak"),
+    "pine": shared_material("Stairs", "pine"),
     "paving": material("Paving", linear(0xA9A59E), 0.9),
     "glass": glass_material(),
 }
 vary(SHARED["oak"], linear(0xA87D50), linear(0xC79E70), 6, (1, 12, 1))  # grain along the house
+vary(SHARED["pine"], linear(0xAB7438), linear(0xCF9C60), 6, (1, 12, 1))
+FINISHES = {name: finish_material(name) for name in DATA["finishes"]}
 PART_MATERIALS = {
-    key: material(f"Fixture {key}", linear(m["color"]), m["roughness"], Metallic=m["metalness"])
+    key: material(f"Fixture {key}", linear(m["color"]), m["roughness"], Metallic=m["metalness"],
+                  **({"Transmission Weight": 1} if "opacity" in m else {}))
     for key, m in DATA["fixtureMaterials"].items()
 }
 # Track spotlights: about 400 lumen in a 60 degree beam, on the same scale as
@@ -263,7 +304,25 @@ def door_leaf(name, door, mid, sill, face, place, coll, angle):
         pane.visible_shadow = False
         parts.append(pane)
     else:
-        parts = [panel("leaf", 0, width, 0, height, th, SHARED["door"])]
+        rects, p = [(0, width, 0, height)], door.get("pane")
+        if p:  # a small window with bars (also in src/house.js)
+            a, b, lo, hi = (width - p["width"]) / 2, (width + p["width"]) / 2, p["bottom"], p["top"]
+            rects = [(0, a, 0, height), (b, width, 0, height), (a, b, 0, lo), (a, b, hi, height)]
+            for i in range(1, p["columns"]):
+                x = a + (b - a) * i / p["columns"]
+                rects.append((x - p["bar"] / 2, x + p["bar"] / 2, lo, hi))
+            for i in range(1, p["rows"]):
+                y = lo + (hi - lo) * i / p["rows"]
+                rects.append((a, b, y - p["bar"] / 2, y + p["bar"] / 2))
+        parts = [panel("leaf", *r, th, SHARED["door"]) for r in rects]
+        if p:
+            pane = panel("glass", a, b, lo, hi, 0.006, SHARED["glass"])
+            pane.visible_shadow = False
+            parts.append(pane)
+        if door.get("whiteInside"):
+            inner = mid_d - outward * (th / 2 + 0.002)
+            parts += [box(f"{name} inside", sorted((d * r[0], d * r[1])), r[2:], (inner - 0.002, inner + 0.002),
+                          SHARED["door inside"], coll, local) for r in rects]
     hu = d * (width - 0.12)
     for side in (1, -1):
         c = mid_d + side * (th / 2 + 0.035)
@@ -326,8 +385,13 @@ def build_house(root, palette, doors_open, ours):
 
                 def back_place(p, place=place, u0=u0, h0=h0, back=back):
                     return place((u0 - T + p[0], h0 + p[1], back - T + p[2]))
-                wall("recess-back-wall", o["width"] + 2 * T, top - h0,
-                     [(du, du + door["width"], 0, door["height"])], wall_mat, shell, back_place)
+                holes = [(du, du + door["width"], 0, door["height"])]
+                for w in o.get("windows", []):
+                    wu = o["width"] / 2 + T + w["center"] - w["width"] / 2
+                    holes.append((wu, wu + w["width"], w["sill"], w["sill"] + w["height"]))
+                    if not ours:  # ours is a detailed fixture
+                        window("Window", *holes[-1], back_place, shell)
+                wall("recess-back-wall", o["width"] + 2 * T, top - h0, holes, wall_mat, shell, back_place)
                 for a, b in ((u0 - T, u0), (u1, u1 + T)):
                     box("recess-side-wall", (a, b), (h0, top), (back, 0), wall_mat, shell, place)
                 if top > h1:
@@ -348,11 +412,11 @@ def build_house(root, palette, doors_open, ours):
                    slab_mat, coll, top_mat=SHARED["oak"])
     stairs = DATA["stairs"]
     for s in stairs["steps"]:
-        flat_solid("stair-step", s["outline"], s["bottom"], s["top"], SHARED["oak"], storey_colls[0])
-    for p in stairs["posts"]:
-        flat_solid("stair-post", p["outline"], p["bottom"], p["top"], SHARED["door"], storey_colls[0])
-    for a, b in stairs["rails"]:
-        loft("stair-rail", a, b, SHARED["door"], storey_colls[0])
+        under = s["top"] - stairs["board"]
+        flat_solid("stair-riser", s["outline"], s["bottom"], under, SHARED["pine"], storey_colls[0])
+        flat_solid("stair-tread", s["tread"], under, s["top"], SHARED["pine"], storey_colls[0])
+    if ours:
+        detailed_fixture({"name": "Stairs", "parts": stairs["parts"]}, storey_colls[0])
     box("attic-floor", (-half_x, half_x), (H, OUTER["height"]), (-half_z, half_z), slab_mat, roof_coll)
 
     # Gable roof and the triangles closing the attic
@@ -388,23 +452,38 @@ def build_house(root, palette, doors_open, ours):
             for x0, z0, x1, z1 in zone["rects"]:
                 box(zone["name"], (x0, x1), (floor - 0.2, floor), (z0, z1), SHARED["paving"], coll)
         if ours:
+            room_finishes(DATA["surfaces"][STOREYS.index(s)], coll)
             for lab in s["labels"]:
                 room_label(lab, floor, labels_coll)
     return hinges
 
 
 def detailed_fixture(f, coll):
-    """A fixture from its parts: boxes and round tubes (see src/fixtures.js)."""
+    """A fixture from its parts: boxes, round tubes and curved solids (see src/fixtures.js)."""
     for p in f["parts"]:
         name = f"{f['name']} {p['name']}"
         if "light" in p:
-            # A spotlight shines along its own -Z: straight down.
-            light = bpy.data.objects.new(name, SPOT)
+            # A spotlight shines along its own -Z: straight down, unless aimed.
+            data = SPOT
+            if "beam" in p:
+                data = SPOT.copy()
+                data.spot_size = math.radians(p["beam"])
+            light = bpy.data.objects.new(name, data)
             light.location = to_blender(p["light"])
+            if "aim" in p:
+                light.rotation_euler = (to_blender(p["aim"]) - light.location).to_track_quat("-Z", "Y").to_euler()
             coll.objects.link(light)
             continue
         mat = PART_MATERIALS[p["material"]]
-        if "cylinder" in p:
+        if "rings" in p:
+            n, rings = len(p["rings"][0]), p["rings"]
+            last = (len(rings) - 1) * n
+            faces = [tuple(range(n)), tuple(range(last + n - 1, last - 1, -1))]
+            faces += [(r + i, r + (i + 1) % n, r + n + (i + 1) % n, r + n + i) for r in range(0, last, n) for i in range(n)]
+            obj = add_mesh(name, [to_blender(q) for ring in rings for q in ring], faces, mat, coll)
+            obj.data.shade_smooth()
+            obj.data.set_sharp_from_angle(angle=math.radians(35))
+        elif "cylinder" in p:
             x, z = p["cylinder"]
             rings = [[(x + r * math.cos(a), y, z + r * math.sin(a)) for a in (math.tau * i / 24 for i in range(24))]
                      for r, y in zip((p["radius"], p["topRadius"]), p["y"])]
@@ -424,7 +503,22 @@ def detailed_fixture(f, coll):
             coll.objects.link(bpy.data.objects.new(name, curve))
         else:
             x0, z0, x1, z1 = p["box"]
-            box(name, (x0, x1), p["y"], (z0, z1), mat, coll)
+            obj = box(name, (x0, x1), p["y"], (z0, z1), mat, coll)
+            if p["material"] == "frosted":
+                obj.visible_shadow = False  # the light comes in
+
+
+def room_finishes(surfaces, coll):
+    """The faces covering walls, floors and ceilings (src/surfaces.js)."""
+    for name, faces in surfaces.items():
+        mesh = bpy.data.meshes.new(f"finish-{name}")
+        mesh.from_pydata([to_blender(c) for f in faces for c in f["corners"]], [],
+                         [tuple(range(4 * i, 4 * i + 4)) for i in range(len(faces))])
+        uv = mesh.uv_layers.new(name="Meters")
+        for i, p in enumerate(p for f in faces for p in f["uv"]):
+            uv.data[i].uv = p
+        mesh.materials.append(FINISHES[name])
+        coll.objects.link(bpy.data.objects.new(f"finish-{name}", mesh))
 
 
 def room_label(lab, floor, coll):

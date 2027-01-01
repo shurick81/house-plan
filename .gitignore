@@ -8,3 +8,6 @@ blender/house.blend
 blender/house.json
 blender/house.mp4
 blender/views/
+
+# Written by scripts/textures.js before dev, build and blender
+public/textures/

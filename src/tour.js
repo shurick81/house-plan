@@ -49,9 +49,10 @@ const WALKS = [
       { p: ground(doorU, doorV + 3.5), look: door, speed: 3 },
       { p: ground(doorU, doorV), speed: 2 },
     ],
-    photo: 'living',
-    speed: 1.4,
+    photo: 'wc',
+    speed: 0.8,
   },
+  { points: [{ p: ground(3.4, 8.7), speed: 0.8 }], photo: 'living', speed: 1.2 },
   { points: [], photo: 'island', speed: 1.0 },
   { points: [], photo: 'sofa', speed: 1.0 },
   {
@@ -77,7 +78,13 @@ const WALKS = [
       { p: ground(1.15, 6.4), speed: 0.8 },
       { p: ground(1.6, 6.17), speed: 1.0 },
       { p: ground(2.6, 6.19), speed: 1.2 },
-      { p: ground(3.5, 6.19), speed: 1.2 },
+    ],
+    photo: 'hall',
+    speed: 1.0,
+  },
+  {
+    points: [
+      { p: ground(3.75, 6.1), speed: 1.0 },
       ...climb,
       { p: upper(3.5, 7.15), speed: 1.0 },
       { p: upper(3.05, 7.8), speed: 1.0 },

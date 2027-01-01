@@ -104,7 +104,7 @@ body {
   text-decoration: none;
 }
 
-#sun-toggle {
+#view-toggle {
   position: fixed;
   top: 60px;
   right: 16px;
@@ -120,8 +120,8 @@ body {
   cursor: pointer;
 }
 
-#sun-toggle:hover,
-#sun-toggle[aria-expanded='true'] {
+#view-toggle:hover,
+#view-toggle[aria-expanded='true'] {
   background: #fff;
 }
 
@@ -169,7 +169,7 @@ body {
   }
 }
 
-#sun-panel {
+#view-panel {
   position: fixed;
   top: 104px;
   right: 16px;
@@ -182,23 +182,79 @@ body {
   color: #222;
 }
 
-#sun-panel h2 {
+#view-mode {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+#view-mode legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#view-mode label {
+  flex: 1;
+  cursor: pointer;
+}
+
+#view-mode input {
+  position: absolute;
+  opacity: 0;
+}
+
+#view-mode span {
+  display: block;
+  padding: 6px;
+  border: 1px solid var(--accent);
+  background: #fff;
+  color: var(--accent);
+  text-align: center;
+}
+
+#view-mode label:first-of-type span {
+  border-radius: 6px 0 0 6px;
+}
+
+#view-mode label:last-of-type span {
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+}
+
+#view-mode input:checked + span {
+  background: var(--accent);
+  color: #fff;
+}
+
+#view-mode input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#sun-controls {
+  margin-top: 14px;
+}
+
+#view-panel h2 {
   margin: 0 0 8px;
   font-size: 14px;
 }
 
-#sun-panel label {
+#sun-controls label {
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
 }
 
-#sun-panel output {
+#view-panel output {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-#sun-panel input[type='range'] {
+#view-panel input[type='range'] {
   width: 100%;
   margin: 4px 0 2px;
   accent-color: var(--accent);
@@ -284,12 +340,29 @@ body {
   visibility: visible;
 }
 
-#compare img {
+#compare img,
+#compare-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+#compare-video,
+#compare.video img,
+#compare.video .fade,
+#compare.video #compare-slider {
+  display: none;
+}
+
+#compare.video #compare-video {
+  display: block;
+  cursor: pointer;
+}
+
+#compare.video #compare-controls {
+  width: auto;
 }
 
 #compare-controls {
@@ -315,7 +388,7 @@ body {
   accent-color: var(--accent);
 }
 
-#compare-close {
+#compare-controls button {
   flex: none;
   padding: 6px 10px;
   border: 1px solid var(--accent);
@@ -324,4 +397,10 @@ body {
   color: var(--accent);
   font: inherit;
   cursor: pointer;
+}
+
+/* The wireframe is white all over, so what floats on it needs an outline. */
+.wire-mode :is(#nav, #go-to-photo, #view-toggle, #view-panel, .zone-label) {
+  background: #fff;
+  box-shadow: 0 0 0 1px #c8d3dd;
 }

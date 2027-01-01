@@ -189,6 +189,10 @@ function recess(gap, axis, face, inward, t) {
   g.append(rect(pt(from - t, at(depth)), pt(d.from, at(depth + t)), 'wall'));
   g.append(rect(pt(d.from, at(depth)), pt(d.to, at(depth + t)), 'opening door'));
   g.append(rect(pt(d.to, at(depth)), pt(to + t, at(depth + t)), 'wall'));
+  for (const w of opening.windows ?? []) {
+    const r = openingPlanRange(opening.wall, { center: opening.center + w.center, width: w.width });
+    g.append(rect(pt(r.from, at(depth)), pt(r.to, at(depth + t)), 'opening window'));
+  }
   g.append(doorLeaf(opening, door, d, pt, at, depth, t));
   // Edge of the house above the recess.
   const [x1, y1] = P(...pt(from, at(0)));
@@ -363,11 +367,20 @@ function fixture(f, level) {
   const body = el('g', { class: 'fixture' });
   const g = el('g', { class: 'fixture-overlay' });
   const [u0, v0, u1, v1] = f.rect;
-  if (!f.overhead) body.append(rect(zoneToHouse(u0, v0), zoneToHouse(u1, v1), 'fixture-body'));
-  for (const p of (fixtureParts(f, level.ceilingHeight) ?? []).filter((q) => q.plan)) {
+  const details = (fixtureParts(f, level.ceilingHeight) ?? []).filter((q) => q.plan);
+  // A plain rectangle, unless the parts give the fixture's own outline ('body').
+  const shaped = details.some((p) => p.plan === 'body');
+  if (!f.overhead && !shaped) body.append(rect(zoneToHouse(u0, v0), zoneToHouse(u1, v1), 'fixture-body'));
+  for (const p of details) {
+    if (p.outline) {
+      const points = p.outline.map((q) => P(...zoneToHouse(...q)).join(',')).join(' ');
+      body.append(el('polygon', { points, class: p.plan === 'body' ? 'fixture-body' : `fixture-detail ${p.plan}` }));
+      continue;
+    }
     body.append(rect(zoneToHouse(...p.box.slice(0, 2)), zoneToHouse(...p.box.slice(2)), `fixture-detail ${p.plan}`));
   }
-  if (f.overhead) return { body, overlay: g }; // just the dashed outline
+  // Just the dashed outline, or a shape that's easy to recognise and too small for text.
+  if (f.overhead || shaped) return { body, overlay: g };
   const ms = f.measured ?? {};
   const mark = (key, value) => (ms[key] != null && Math.abs(ms[key] - value) <= 0.02 ? '' : '≈');
   const w = u1 - u0;
@@ -403,7 +416,7 @@ function fixture(f, level) {
 // The stairs: step outlines and an arrow pointing up, along the walking line.
 // On the storey they start from, the part above eye height is dashed.
 function stairs(level) {
-  const { steps, walkLine, newel, rails } = stairGeometry();
+  const { steps, walkLine, innerWall, posts, rails } = stairGeometry();
   const g = el('g', { class: 'stairs' });
   const point = ([u, v]) => P(...zoneToHouse(u, v)).join(',');
   for (const s of steps) {
@@ -413,9 +426,12 @@ function stairs(level) {
   for (const r of rails) {
     const [x1, y1] = P(...zoneToHouse(r.from[0], r.from[1]));
     const [x2, y2] = P(...zoneToHouse(r.to[0], r.to[1]));
-    g.append(el('line', { x1, y1, x2, y2, class: 'rail' }));
+    // A white rail, on a wider dark line that outlines it.
+    for (const c of ['rail-outline', 'rail']) g.append(el('line', { x1, y1, x2, y2, class: c }));
   }
-  g.append(rect(zoneToHouse(...newel.rect.slice(0, 2)), zoneToHouse(...newel.rect.slice(2)), 'newel'));
+  for (const [{ rect: r }, c] of [[innerWall, 'inner-wall'], ...posts.filter((p) => p.top > level.floor).map((p) => [p, 'post'])]) {
+    g.append(rect(zoneToHouse(...r.slice(0, 2)), zoneToHouse(...r.slice(2)), c));
+  }
   g.append(el('polyline', { points: walkLine.map(point).join(' '), class: 'walk-line' }));
   const [ax, ay] = P(...zoneToHouse(...walkLine.at(-2)));
   const [bx, by] = P(...zoneToHouse(...walkLine.at(-1)));

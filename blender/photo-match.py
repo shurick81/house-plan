@@ -7,7 +7,7 @@ Run from the project folder, after npm run blender:
 <view> is a key in src/photo-view.js, such as kitchen.
 Writes public/views/<view name>-render.jpg. house.blend isn't changed. The camera comes
 from src/photo-view.js. The light is an even white sky, as on the photo's
-overcast day. The assumed ceiling lamps are left out.
+overcast day. The assumed ceiling lamps are left out, unless the view has `lamps`.
 For a quick test: add  <width> <samples> <output file>
 """
 import json
@@ -44,24 +44,25 @@ scene.collection.objects.link(cam)
 scene.camera = cam
 
 bpy.data.objects["Sun"].hide_render = True
+DAYLIGHT = (0.93, 0.97, 1)
 for obj in bpy.data.collections["Lamps"].objects:
-    obj.hide_render = True
+    # Lamps that stay on stand in for daylight: its colour, and no visible globe.
+    if VIEW.get("lamps") and obj.type == "LIGHT":
+        obj.data.color = DAYLIGHT
+    else:
+        obj.hide_render = True
 for obj in bpy.data.objects:
     if obj.name.startswith(tuple(VIEW.get("hide", []))):
         obj.visible_camera = False
 
-# Painted as in the photo: white ceiling, light grey walls. (The model has one
-# colour per outer wall, inside and out, and a brownish slab.)
-for mat in bpy.data.materials:
-    paint = ((0.85, 0.85, 0.84) if "slab" in mat.name.lower()
-             else (0.62, 0.61, 0.62) if "wall" in mat.name.lower() else None)
-    if paint and mat.use_nodes:
-        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*paint, 1)
+for obj in bpy.data.objects:
+    if obj.type == "LIGHT" and obj.name.startswith(tuple(VIEW.get("off", []))):
+        obj.hide_render = True
 
 background = tree.nodes["Background"]
 for link in list(background.inputs["Color"].links):
     tree.links.remove(link)
-background.inputs["Color"].default_value = (0.93, 0.97, 1, 1)
+background.inputs["Color"].default_value = (*DAYLIGHT, 1)
 background.inputs["Strength"].default_value = 1
 
 scene.render.engine = "CYCLES"

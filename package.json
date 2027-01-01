@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "description": "Model of my new house",
   "scripts": {
+    "textures": "node scripts/textures.js",
+    "predev": "npm run textures",
     "dev": "vite",
+    "prebuild": "npm run textures",
     "build": "vite build",
     "preview": "vite preview",
+    "preblender": "npm run textures",
     "blender": "node blender/export.js && blender -b --python-exit-code 1 -P blender/house.py",
     "blender:view": "node blender/view.js",
     "blender:render": "npm run blender && blender/render.sh"

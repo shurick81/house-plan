@@ -10,6 +10,7 @@ import { HOUSE, houseToZone, zoneToHouse } from './house-data.js';
 //   orbit: meters ahead to the point the camera turns around when dragged
 //   day: of the year; time: minutes after midnight in Sweden
 //   t: seconds into the tour
+//   wire: 1 in the wireframe view, otherwise left out
 const DECIMALS = {
   u: 3, v: 3, h: 3, turn: 2, pitch: 2, fov: 2, aspect: 4, near: 3, orbit: 2, day: 0, time: 0, t: 2,
 };
@@ -23,7 +24,8 @@ export function cameraHash(position, direction, rest) {
   const turn = (Math.atan2(u1 - u, v - v1) / DEG + 360) % 360;
   const pitch = Math.asin(Math.max(-1, Math.min(1, direction.y))) / DEG;
   const view = { u, v, h: position.y, turn, pitch, ...rest };
-  return '#' + Object.entries(DECIMALS).map(([key, n]) => `${key}=${Number(view[key].toFixed(n))}`).join('&');
+  return '#' + Object.entries(DECIMALS).map(([key, n]) => `${key}=${Number(view[key].toFixed(n))}`).join('&') +
+    (rest.wire ? '&wire=1' : '');
 }
 
 // The numbers in a link (or just its # part), or null if it isn't a camera link.
@@ -38,6 +40,7 @@ export function parseCameraLink(link) {
   const { fov, aspect, near, orbit, day, time } = view;
   if (!(fov > 0 && fov < 180 && aspect > 0 && near > 0 && orbit > 0)) return null;
   if (!(day >= 1 && day <= 365 && time >= 0 && time <= 1440)) return null;
+  view.wire = params.get('wire') === '1';
   view.pitch = Math.max(-89.9, Math.min(89.9, view.pitch)); // straight up or down has no "up" side
   return view;
 }

@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { HOUSE, innerWalls, levels, measuredSizes, outerDimensions, roofDimensions, slabOutline, stairGeometry, zoneArea, zoneToHouse } from './house-data.js';
-import { FIXTURE_MATERIALS, fixtureParts, outdoorParts } from './fixtures.js';
+import { DOOR_HEIGHT, HOUSE, innerWalls, levels, measuredSizes, outerDimensions, roofDimensions, slabOutline, stairGeometry, zoneArea, zoneToHouse } from './house-data.js';
+import { FIXTURE_MATERIALS, fixtureParts, outdoorParts, stairParts } from './fixtures.js';
+import { FINISHES, MATERIALS, textureFiles } from './finishes.js';
+import { surfacesByFinish } from './surfaces.js';
 
 // The 3D model, built from the shared data in house-data.js.
 // 1 scene unit = 1 m. Length runs along X, width along Z, height along Y.
@@ -15,8 +18,9 @@ export const PALETTES = {
 
 function materials(palette) {
   return {
-    wall: new THREE.MeshStandardMaterial({ color: palette.wall, roughness: 0.8 }),
-    inner: new THREE.MeshStandardMaterial({ color: palette.inner ?? 0xebe5da, roughness: 0.9 }),
+    // Both faces cast shadows, or sun leaks in along the foot of the wall.
+    wall: new THREE.MeshStandardMaterial({ color: palette.wall, roughness: 0.8, shadowSide: THREE.DoubleSide }),
+    inner: new THREE.MeshStandardMaterial(MATERIALS.inner),
     slab: new THREE.MeshStandardMaterial({ color: palette.slab, roughness: 0.9 }),
     roof: new THREE.MeshStandardMaterial({ color: palette.roof, roughness: 0.9 }),
     edge: new THREE.LineBasicMaterial({ color: palette.edge }),
@@ -98,7 +102,7 @@ function createRecess(recess, wallLength, t, house, mat) {
       length: recess.width + 2 * t,
       height: top - bottom,
       thickness: t,
-      openings: [{ type: 'door', center: 0, sill: 0, ...recess.door }],
+      openings: [{ type: 'door', center: 0, sill: 0, ...recess.door }, ...(recess.windows ?? [])],
     },
     mat
   );
@@ -116,17 +120,49 @@ function createRecess(recess, wallLength, t, house, mat) {
   return g;
 }
 
-const fixtureMaterial = new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.5 });
+const fixtureMaterial = new THREE.MeshStandardMaterial(MATERIALS.fixture);
 // Less metallic than in Blender: with no surroundings to reflect, metal is near black here.
 const partMaterials = Object.fromEntries(
-  Object.entries(FIXTURE_MATERIALS).map(([key, m]) => [key, new THREE.MeshStandardMaterial({ ...m, metalness: m.metalness * 0.2 })])
+  Object.entries(FIXTURE_MATERIALS).map(([key, m]) => [key, new THREE.MeshStandardMaterial({
+    ...m, metalness: m.metalness * 0.2, transparent: m.opacity !== undefined,
+  })])
 );
-const stairMaterial = new THREE.MeshStandardMaterial({ color: 0xb98f62, roughness: 0.5 });
-const doorMaterial = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.6 });
+const stairMaterial = new THREE.MeshStandardMaterial(MATERIALS.pine);
+const doorMaterial = new THREE.MeshStandardMaterial(MATERIALS.door);
 const doorGlassMaterial = new THREE.MeshStandardMaterial({
   color: 0xbfd4dc, roughness: 0.1, transparent: true, opacity: 0.3, depthWrite: false,
 });
-const handleMaterial = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.8, roughness: 0.3 });
+const doorInsideMaterial = new THREE.MeshStandardMaterial(MATERIALS.doorInside);
+const handleMaterial = new THREE.MeshStandardMaterial(MATERIALS.handle);
+
+// A curved solid through `rings`, outlines of Vector3s (see fixtures.js).
+// Smooth, except across edges sharper than 35°.
+function ringsGeometry(rings) {
+  const n = rings[0].length;
+  const index = [];
+  for (let r = 0; r + 1 < rings.length; r++) {
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [r * n + i, r * n + ((i + 1) % n)];
+      index.push(a, b, b + n, a, b + n, a + n);
+    }
+  }
+  const last = (rings.length - 1) * n;
+  for (let i = 1; i + 1 < n; i++) index.push(0, i + 1, i, last, last + i, last + i + 1);
+  // Turn the faces outward if the outlines run the other way around.
+  const points = rings.flat();
+  const origin = points[0];
+  let volume = 0;
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < index.length; i += 3) {
+    a.subVectors(points[index[i]], origin);
+    b.subVectors(points[index[i + 1]], origin);
+    c.subVectors(points[index[i + 2]], origin);
+    volume += a.dot(b.cross(c));
+  }
+  if (volume < 0) index.reverse();
+  const geometry = new THREE.BufferGeometry().setFromPoints(points).setIndex(index);
+  return toCreasedNormals(geometry, (35 * Math.PI) / 180);
+}
 
 // A detailed fixture from its parts (see fixtures.js), standing on `floor`.
 function createParts(parts, name, floor, house, mat) {
@@ -137,9 +173,10 @@ function createParts(parts, name, floor, house, mat) {
     if (p.light) {
       // Far brighter next to the sun than in reality, so that it shows by day.
       const [x, z] = zoneToHouse(p.light[0], p.light[1], house);
-      const spot = new THREE.SpotLight(0xffd9a8, 1.5, 0, Math.PI / 6, 0.6);
+      const spot = new THREE.SpotLight(0xffd9a8, 1.5, 0, ((p.beam ?? 60) * Math.PI) / 360, 0.6);
       spot.position.set(x, floor + p.light[2], z);
-      spot.target.position.set(x, floor, z);
+      const [tx, tz] = p.aim ? zoneToHouse(p.aim[0], p.aim[1], house) : [x, z];
+      spot.target.position.set(tx, floor + (p.aim?.[2] ?? 0), tz);
       spot.castShadow = true; // or it would shine through the worktop
       spot.shadow.mapSize.set(512, 512);
       spot.shadow.camera.near = 0.02;
@@ -151,7 +188,13 @@ function createParts(parts, name, floor, house, mat) {
       g.add(spot, spot.target);
       continue;
     }
-    if (p.cylinder) {
+    if (p.rings) {
+      const rings = p.rings.map((ring) => ring.map(([u, v, h]) => {
+        const [x, z] = zoneToHouse(u, v, house);
+        return new THREE.Vector3(x, floor + h, z);
+      }));
+      mesh = new THREE.Mesh(ringsGeometry(rings), partMaterials[p.material]);
+    } else if (p.cylinder) {
       const [x, z] = zoneToHouse(...p.cylinder, house);
       const geometry = new THREE.CylinderGeometry(p.topRadius, p.radius, p.y[1] - p.y[0], 24);
       mesh = new THREE.Mesh(geometry, partMaterials[p.material]);
@@ -179,10 +222,26 @@ function createParts(parts, name, floor, house, mat) {
       mesh.position.set((ax + bx) / 2, floor + (p.y[0] + p.y[1]) / 2, (az + bz) / 2);
     }
     mesh.name = p.name;
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.receiveShadow = true;
+    mesh.castShadow = p.material !== 'frosted';
     g.add(mesh);
+    if (p.reflects) g.add(createMirror(p, floor, house));
   }
   return g;
+}
+
+// A mirror just in front of a box's right-hand (+u) side, which shows the room.
+// It draws the scene once more, but only while it's in view.
+function createMirror({ box: [, v0, u1, v1], y }, floor, house) {
+  const mirror = new Reflector(new THREE.PlaneGeometry(v1 - v0, y[1] - y[0]), {
+    textureWidth: 1024, textureHeight: 2048, color: 0xd9dedf, clipBias: 0.001, multisample: 4,
+  });
+  const [x, z] = zoneToHouse(u1 + 0.001, (v0 + v1) / 2, house);
+  const [nx, nz] = zoneToHouse(u1 + 1.001, (v0 + v1) / 2, house);
+  mirror.position.set(x, floor + (y[0] + y[1]) / 2, z);
+  mirror.rotation.y = Math.atan2(nx - x, nz - z); // a plane faces +z
+  mirror.name = 'finish-mirror'; // the line drawing has the box behind it
+  return mirror;
 }
 
 // A balcony or patio from its boxes (see fixtures.js), merged into one mesh per
@@ -207,11 +266,23 @@ function createOutdoor(parts, name, floor, house) {
 
 const DOOR_FRAME = 0.1; // width of a glazed door's frame
 
+// A door leaf around its small window, and the window's bars, as
+// [from the hinge, to, bottom, top]. (Also in blender/house.py.)
+function panedLeaf({ width: w, height: h, pane: { width, bottom, top, columns, rows, bar } }) {
+  const [a, b] = [(w - width) / 2, (w + width) / 2];
+  const bars = (n, from, to) => Array.from({ length: n - 1 }, (_, i) => from + ((to - from) * (i + 1)) / n);
+  return [
+    [0, a, 0, h], [b, w, 0, h], [a, b, 0, bottom], [a, b, top, h],
+    ...bars(columns, a, b).map((x) => [x - bar / 2, x + bar / 2, bottom, top]),
+    ...bars(rows, bottom, top).map((y) => [a, b, y - bar / 2, y + bar / 2]),
+  ];
+}
+
 // A door leaf in a wall frame (u along the wall, rightward seen from outside;
 // +z toward outside). `mid` is the u of the wall segment's middle, `face` the
 // z of the wall face the door is flush with: the face it opens toward, so the
 // outer one for outward doors. Rotated about its hinge edge. A `glazed` door is
-// a frame around a pane.
+// a frame around a pane; one with a `pane` has a small window with bars.
 function createDoorLeaf(door, mid, sill, face, mat) {
   const th = door.leafThickness ?? 0.05;
   const right = door.hinge !== 'left';
@@ -237,8 +308,18 @@ function createDoorLeaf(door, mid, sill, face, mat) {
   const f = DOOR_FRAME;
   const solid = door.glazed
     ? [[0, f, 0, h], [w - f, w, 0, h], [f, w - f, 0, f], [f, w - f, h - f, h]]
-    : [[0, w, 0, h]];
-  for (const r of solid) withEdges(panel(...r, th, doorMaterial), mat.edge).name = 'door-leaf';
+    : door.pane ? panedLeaf(door) : [[0, w, 0, h]];
+  for (const r of solid) {
+    withEdges(panel(...r, th, doorMaterial), mat.edge).name = 'door-leaf';
+    if (!door.whiteInside) continue;
+    const skin = panel(...r, 0.004, doorInsideMaterial);
+    skin.position.z = midZ - outward * (th / 2 + 0.002);
+    skin.name = 'door-inside';
+  }
+  if (door.pane) {
+    const { width, bottom, top } = door.pane;
+    panel((w - width) / 2, (w + width) / 2, bottom, top, 0.01, doorGlassMaterial).name = 'door-glass';
+  }
   if (door.glazed) panel(f, w - f, f, h - f, 0.01, doorGlassMaterial).name = 'door-glass';
 
   // Lever handle on both faces, near the free edge, at 1.05 m.
@@ -266,35 +347,52 @@ function flatSolid(outline, y0, y1, house, material, mat) {
   return mesh;
 }
 
-function createStairs(house, mat) {
+// The steps, and with `details` also the handrails, posts and boards beside them.
+function createStairs(house, mat, details) {
   const g = new THREE.Group();
   g.name = 'stairs';
-  const { steps, rails, newel, uprights } = stairGeometry(house);
-  for (const s of steps) {
-    const step = flatSolid(s.outline, s.bottom, s.top, house, stairMaterial, mat);
-    step.name = 'stair-step';
-    g.add(step);
+  const board = house.stairs.nosing.thickness;
+  for (const s of stairGeometry(house).steps) {
+    const riser = flatSolid(s.outline, s.bottom, s.top - board, house, stairMaterial, mat);
+    const tread = flatSolid(s.tread, s.top - board, s.top, house, stairMaterial, mat);
+    riser.name = tread.name = 'stair-step';
+    g.add(riser, tread);
   }
-  for (const { rect: [u0, v0, u1, v1], bottom, top } of [newel, ...uprights]) {
-    const post = flatSolid([[u0, v0], [u1, v0], [u1, v1], [u0, v1]], bottom, top, house, doorMaterial, mat);
-    post.name = 'stair-post';
-    g.add(post);
-  }
-  for (const r of rails) {
-    // A unit box with its corners moved: 4 cm wide, 6 cm high, along the slope.
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const p = geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const end = p.getZ(i) > 0 ? r.to : r.from;
-      const [x, z] = zoneToHouse(end[0], end[1] + p.getX(i) * 0.04, house);
-      p.setXYZ(i, x, end[2] + p.getY(i) * 0.06, z);
-    }
-    // Moving the corners can turn the box inside out; flip its faces if so.
-    if (r.to[0] > r.from[0]) geometry.index.array.reverse();
+  if (details) g.add(createParts(stairParts(house), 'stair-parts', 0, house, mat));
+  return g;
+}
+
+function finishMaterial(name) {
+  const { color, roughness, relief, size } = FINISHES[name];
+  const files = textureFiles(name);
+  const load = (file, colorSpace) => {
+    const texture = new THREE.TextureLoader().load(`./textures/${file}`);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(1 / size[0], 1 / size[1]); // the faces' UVs are in meters
+    texture.colorSpace = colorSpace;
+    texture.anisotropy = 8; // sharp on floors seen at a shallow angle
+    return texture;
+  };
+  const material = new THREE.MeshStandardMaterial({ color: color ?? 0xffffff, roughness });
+  if (files.color) material.map = load(files.color, THREE.SRGBColorSpace);
+  if (files.relief) Object.assign(material, { bumpMap: load(files.relief, THREE.NoColorSpace), bumpScale: relief });
+  return material;
+}
+
+// What covers the walls, floors and ceilings, as one mesh per finish.
+function createFinishes(house) {
+  const g = new THREE.Group();
+  g.name = 'finishes';
+  for (const [name, faces] of Object.entries(surfacesByFinish(house))) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(faces.flatMap((f) => f.corners.flat()), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap((f) => f.uv.flat()), 2));
+    geometry.setIndex(faces.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => 4 * i + k)));
     geometry.computeVertexNormals();
-    const rail = withEdges(new THREE.Mesh(geometry, doorMaterial), mat.edge);
-    rail.name = 'stair-rail';
-    g.add(rail);
+    const mesh = new THREE.Mesh(geometry, finishMaterial(name));
+    mesh.name = `finish-${name}`;
+    mesh.receiveShadow = true; // the walls behind cast them
+    g.add(mesh);
   }
   return g;
 }
@@ -316,7 +414,8 @@ function label(text, position, className = 'dim-label', subtitle) {
 const fmt = (m) => `${+m.toFixed(2)} m`;
 
 // Options: `palette` (colours), `labels` (show the outer dimensions) and
-// `details` (build detailed fixtures; otherwise they're plain blocks).
+// `details` (build detailed fixtures and the rooms' finishes; otherwise fixtures
+// are plain blocks and walls are bare).
 export function createHouse({ house = HOUSE, palette = PALETTES.ours, labels = true, details = true } = {}) {
   const mat = materials(palette);
   const { inner, wallThickness: t, atticFloorThickness, openings } = house;
@@ -364,7 +463,7 @@ export function createHouse({ house = HOUSE, palette = PALETTES.ours, labels = t
     y += s.slabThickness;
   }
 
-  if (house.stairs) group.add(createStairs(house, mat));
+  if (house.stairs) group.add(createStairs(house, mat, details));
 
   // Attic floor: a slab over the outer footprint, on top of the walls.
   const atticFloor = withEdges(
@@ -412,7 +511,6 @@ export function createHouse({ house = HOUSE, palette = PALETTES.ours, labels = t
 
   // Inner walls between rooms, from the zones (the same walls the plans draw).
   // Doorways are open up to DOOR_HEIGHT, with wall above them.
-  const DOOR_HEIGHT = 2.1;
   for (const level of levels(house)) {
     const { walls: inner, lintels } = innerWalls(level, house);
     const block = ([u0, v0, u1, v1], y0, y1, name) => {
@@ -432,6 +530,8 @@ export function createHouse({ house = HOUSE, palette = PALETTES.ours, labels = t
       for (const r of lintels) group.add(block(r, level.floor + DOOR_HEIGHT, top, 'inner-lintel'));
     }
   }
+
+  if (details) group.add(createFinishes(house));
 
   // Built-in fixtures: detailed ones from their parts, the rest as solid blocks.
   for (const level of levels(house)) {

@@ -9,6 +9,7 @@ import { createCompare } from './compare.js';
 import { createTimeline } from './timeline.js';
 import { cameraHash, linkPose, parseCameraLink } from './camera-link.js';
 import { YEAR, localToDate, sunAt, utcOffsetHours } from './sun.js';
+import { createWire, WIRE_BACKGROUND, WIRE_LAYER } from './wire.js';
 
 // The row of terraced houses (radhus): how many neighbours are attached on
 // each side, as seen standing outside facing the entrance.
@@ -41,7 +42,8 @@ container.appendChild(labelRenderer.domElement);
 
 // Scene
 const scene = new THREE.Scene();
-scene.background = new THREE.Color();
+const sky = new THREE.Color(); // set by the sun
+scene.background = sky;
 
 // Camera: driven by the tour while playing, free orbit while paused.
 const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR, 3000);
@@ -61,7 +63,8 @@ grid.position.y = 0.01;
 scene.add(grid);
 
 // Our house, with the neighbours attached along the row.
-scene.add(createHouse());
+const ourHouse = createHouse();
+scene.add(ourHouse);
 
 const entrance = entranceWall();
 const [nx, nz] = WALL_NORMALS[entrance];
@@ -136,7 +139,7 @@ function updateSun(day, minutes) {
   sunBall.position.copy(rowCenter).addScaledVector(sunDirection, SUN_DISTANCE);
   sunBall.visible = position.elevation > -1;
   sunBall.material.color.copy(sun.color).lerp(WHITE, 0.4);
-  scene.background.copy(NIGHT_SKY).lerp(DAY_SKY, smoothstep(position.elevation, -8, 6));
+  sky.copy(NIGHT_SKY).lerp(DAY_SKY, smoothstep(position.elevation, -8, 6));
 }
 
 // --- Sun controls -------------------------------------------------------------
@@ -174,19 +177,43 @@ timeSlider.addEventListener('input', onSunInput);
 daySlider.addEventListener('input', onSunInput);
 onSunInput();
 
-// The controls stay hidden behind the sun icon until asked for.
-const sunToggle = document.getElementById('sun-toggle');
-const sunPanel = document.getElementById('sun-panel');
-function showSunPanel(show) {
-  sunPanel.hidden = !show;
-  sunToggle.setAttribute('aria-expanded', String(show));
+// --- View settings --------------------------------------------------------------
+// Realistic, or a black and white line drawing of our house alone. The sun only
+// matters in the realistic view.
+const modeInputs = [...document.querySelectorAll('input[name="view-mode"]')];
+const sunControls = document.getElementById('sun-controls');
+let wiresBuilt = false; // built the first time they're shown
+let wireMode = false;
+function setWireMode(on) {
+  wireMode = on;
+  if (on && !wiresBuilt) {
+    wiresBuilt = true;
+    ourHouse.add(createWire(ourHouse));
+  }
+  camera.layers.set(on ? WIRE_LAYER : 0);
+  scene.background = on ? WIRE_BACKGROUND : sky;
+  sunControls.hidden = on;
+  document.body.classList.toggle('wire-mode', on);
+  for (const input of modeInputs) input.checked = (input.value === 'wire') === on;
 }
-sunToggle.addEventListener('click', () => {
-  showSunPanel(sunPanel.hidden);
-  sunToggle.blur();
+for (const input of modeInputs) {
+  input.addEventListener('change', () => setWireMode(input.value === 'wire'));
+}
+setWireMode(false); // browsers may restore the last choice on reload
+
+// The settings stay hidden behind their icon until asked for.
+const viewToggle = document.getElementById('view-toggle');
+const viewPanel = document.getElementById('view-panel');
+function showViewPanel(show) {
+  viewPanel.hidden = !show;
+  viewToggle.setAttribute('aria-expanded', String(show));
+}
+viewToggle.addEventListener('click', () => {
+  showViewPanel(viewPanel.hidden);
+  viewToggle.blur();
 });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') showSunPanel(false);
+  if (e.key === 'Escape') showViewPanel(false);
 });
 
 // --- Tour timeline ------------------------------------------------------------
@@ -269,6 +296,7 @@ copyButton.addEventListener('click', async () => {
     day: Number(daySlider.value),
     time: Number(timeSlider.value),
     t: timeline.time,
+    wire: wireMode,
   });
   const link = location.href.split('#')[0] + hash;
   try {
@@ -292,6 +320,7 @@ function openLink() {
   daySlider.value = String(view.day);
   timeSlider.value = String(view.time);
   onSunInput();
+  setWireMode(view.wire);
   compareClosed = true; // show the 3D view, also where a photo was taken
   timeline.seek(view.t);
   compareClosed = true; // seeking away from a photo clears it
@@ -323,18 +352,23 @@ openLink();
 const houseMeshes = [];
 const labels = [];
 scene.traverse((o) => {
-  if (o.isMesh && o !== ground && o !== sunBall) houseMeshes.push(o);
-  if (o.isCSS2DObject) labels.push(o);
+  if (o.isMesh && o !== ground && o !== sunBall && o.parent.name !== 'wire') houseMeshes.push(o);
+  if (o.isCSS2DObject) {
+    labels.push(o);
+    o.layers.enable(WIRE_LAYER);
+  }
 });
+const ourMeshes = houseMeshes.filter((mesh) => ourHouse.getObjectById(mesh.id));
 const raycaster = new THREE.Raycaster();
 const labelPos = new THREE.Vector3();
 function updateLabelVisibility() {
+  const meshes = wireMode ? ourMeshes : houseMeshes; // the wireframe has no neighbours
   for (const label of labels) {
     label.getWorldPosition(labelPos);
     const distance = labelPos.distanceTo(camera.position);
     raycaster.set(camera.position, labelPos.sub(camera.position).normalize());
     raycaster.far = distance - 0.4; // labels sit on edges; ignore the edge itself
-    label.visible = raycaster.intersectObjects(houseMeshes, false).length === 0;
+    label.visible = raycaster.intersectObjects(meshes, false).length === 0;
   }
 }
 

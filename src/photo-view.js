@@ -24,8 +24,44 @@ export function viewName({ floor, room, u, v, height, turn }) {
 //   fov: vertical, in degrees; aspect: width / height
 //   near: what's nearer than this (m) isn't drawn
 //   hide: Blender objects, by the start of their name, left out of the render
+//   video: there's also a silent clip of the room, <name>-video.mp4
+//   off: Blender lights, by the start of their name, switched off in the render
+//   lamps: keep the assumed ceiling lamps on in the render, with daylight's colour
 //   exposure: the render's, in stops; 4.7 if left out (indoors)
 const VIEWS = {
+  // The basin wall's corners and the top of its dark tiles. Less exact than the
+  // others: the room's size in the model is approximate.
+  wc: {
+    floor: 'ground',
+    room: 'wc',
+    title: 'the toilet room',
+    u: 3.153,
+    v: 9.176,
+    height: 0.9,
+    turn: 271.7,
+    pitch: 0.5,
+    fov: 67.4, // an 18 mm lens, from the photo's metadata
+    aspect: 1.5,
+    lamps: true, // its small window under the entrance's roof lets in too little
+    off: ['Toilet lamp'], // the photo was taken by daylight
+    video: true,
+    exposure: 6.4,
+  },
+  // The front door, the ceiling's edges along both walls and the entrance beam. The
+  // lens is from the photo's metadata, and the photo is straight and level.
+  hall: {
+    floor: 'ground',
+    room: 'hall',
+    title: 'the hall',
+    u: 3.333,
+    v: 5.985,
+    height: 0.934,
+    turn: 180.19,
+    pitch: 0.17,
+    fov: 67.4, // an 18 mm lens
+    aspect: 1.5,
+    exposure: 5.8,
+  },
   // Agrees to about 6 pixels in a 3000 pixel wide photo.
   kitchen: {
     floor: 'ground',
@@ -70,7 +106,9 @@ const VIEWS = {
     turn: -41.4,
     fov: 55.3, // about a 23 mm lens
     aspect: 1.5,
-    // The model's wardrobe (approximate) would cover the photo's left edge.
+    // The short wall beside the model's wardrobe (approximate) would cover the
+    // photo's left edge.
+    near: 1.28,
     hide: ['fixture-Wardrobe'],
     exposure: 5.2,
   },
