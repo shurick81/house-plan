@@ -562,6 +562,33 @@ export const HOUSE = {
         ],
       },
       {
+        name: 'Ventilationsdon',
+        en: 'Living room vent',
+        // A round air vent in the ceiling, above the sofa. Worked out from four of the
+        // seller's photos (`stairs`, `across`, `living` and `sofa` in photo-view.js),
+        // which agree within 5 cm, not measured, given a 2.4 m ceiling.
+        build: 'ceiling-vent',
+        overhead: true, // only its outline on the plan, without a label
+        rect: [5.695, 4.465, 5.855, 4.625],
+        ring: 0.018, // heights, from the ceiling down
+        gap: 0.006,
+        plate: 0.016,
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Kitchen light switches',
+        // On the navy wall beside the laundry door: a switch over two dimmers, in one
+        // frame. Position read off the seller's photo (`aisle` in photo-view.js), not
+        // measured; the size fits a standard three-part frame, 71 mm between the parts.
+        build: 'switch-panel',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [2.118, 6.58, 2.202, 6.61],
+        middle: 1.073, // height of the frame's middle
+        size: [0.084, 0.226], // the frame, across and up
+        pitch: 0.071,
+        units: ['switch', 'dimmer', 'dimmer'], // from the top
+      },
+      {
         name: 'Entrébalk',
         en: 'Entrance beam',
         // Boxed-in beam along the entrance wall, and the boards around the front

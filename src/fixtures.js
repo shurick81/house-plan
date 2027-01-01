@@ -41,6 +41,9 @@ export const FIXTURE_MATERIALS = {
   'grey-front': { color: 0xb4b5bb, roughness: 0.45, metalness: 0 }, // the laundry's cabinets
   'black-metal': { color: 0x1d1c1c, roughness: 0.5, metalness: 0.3 }, // the handles on the island's living-room side
   'clear-glass': { color: 0xfafdfc, roughness: 0.02, metalness: 0, opacity: 0.16 }, // the shower's doors
+  anthracite: { color: 0x14161b, roughness: 0.6, metalness: 0 }, // the kitchen's light switches
+  'anthracite-light': { color: 0x23272e, roughness: 0.5, metalness: 0 }, // their dimmers
+  'anthracite-knob': { color: 0x4a5059, roughness: 0.5, metalness: 0 },
   concrete: { color: 0xa9a59e, roughness: 0.9, metalness: 0 },
 };
 
@@ -58,6 +61,7 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'frosted-window') return frostedWindowParts(f);
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
   if (f.build === 'radiator') return radiatorParts(f);
+  if (f.build === 'switch-panel') return switchPanelParts(f);
   if (f.build === 'ceiling-vent') return ceilingVentParts(f, ceilingHeight);
   if (f.build === 'layered-radiator') return layeredRadiatorParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
@@ -626,6 +630,24 @@ function ceilingVentParts({ rect: [u0, v0, u1, v1], ring, gap, plate }, ceilingH
     // Solid on the plan: it's too small for dashes.
     { name: 'outline', plan: 'solid', outline: steps(24, 0, 2 * Math.PI, (a) => [centre[0] + radius * Math.cos(a), centre[1] + radius * Math.sin(a)]) },
   ];
+}
+
+// Light switches in one upright frame on an entrance-side wall: rockers ('switch')
+// and round knobs ('dimmer'), listed from the top.
+function switchPanelParts({ rect: [u0, , u1, wall], middle, size: [width, height], pitch, units }) {
+  const u = (u0 + u1) / 2;
+  const plate = (name, half, [h0, h1], from, to, material = 'anthracite') =>
+    ({ name, material, box: [u - half, wall - to, u + half, wall - from], y: [h0, h1] });
+  const parts = [plate('switch-frame', width / 2, [middle - height / 2, middle + height / 2], 0, 0.009)];
+  units.forEach((type, i) => {
+    const h = middle + ((units.length - 1) / 2 - i) * pitch;
+    const half = 0.0275;
+    parts.push(plate(type, half, [h - half, h + half], 0.009, 0.012, type === 'dimmer' ? 'anthracite-light' : 'anthracite'));
+    if (type !== 'dimmer') return;
+    const ring = (out, r) => steps(24, 0, 2 * Math.PI, (a) => [u + r * Math.cos(a), wall - out, h - r * Math.sin(a)]);
+    parts.push({ name: 'dimmer-knob', material: 'anthracite-knob', rings: [ring(0.012, 0.02), ring(0.026, 0.019), ring(0.028, 0.017)] });
+  });
+  return parts;
 }
 
 // A wardrobe between walls, facing right (+u): sliding mirror doors, each in its
