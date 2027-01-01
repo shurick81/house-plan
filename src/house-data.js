@@ -67,10 +67,11 @@ export const HOUSE = {
         leafThickness: 0.05,
       },
       { type: 'window', center: -1.2, width: 2.65, height: 1.3, sill: 0.9, measured: false },
-      // Upper floor (its floor is at 2.70 m): one window in each bedroom, from
-      // the drawing; sill 90 cm above that floor and 130 cm high, assumed.
-      // Sovrum 1: 150 cm wide (given), from 0.40 m off the left wall.
-      { type: 'window', center: 1.88, width: 1.5, height: 1.3, sill: 3.6 },
+      // Upper floor (its floor is at 2.70 m): one window in each bedroom.
+      // Sovrum 1: 150 cm wide (given). Its middle, 1.44 m from the left wall, and
+      // its sill, 0.80 m above the floor, are read off the seller's photo, not
+      // measured. Its top is taken as Sovrum 2's (the photo agrees within 5 cm).
+      { type: 'window', center: 1.59, width: 1.5, height: 1.35, sill: 3.5 },
       // Sovrum 2: balcony door (width from the drawing) right beside the window,
       // as a door-and-window pair in one frame, so their tops line up. That top
       // (2.15 m above the floor) and the window's sill (0.80 m) are read off the
@@ -759,6 +760,19 @@ export const HOUSE = {
         ],
         vent: { u: [0.084, 0.27], y: [2.09, 2.205] }, // a hole in the garden wall, without a grille
       },
+      {
+        name: 'Ventilationsdon',
+        en: 'Bedroom 1 vent',
+        // A round air vent under the ceiling: a ring, and a plate hanging just below
+        // it. Read off the seller's photo (`bedroom1Back` in photo-view.js), not
+        // measured, given a 2.4 m ceiling.
+        build: 'ceiling-vent',
+        overhead: true, // only its outline on the plan, without a label
+        rect: [0.37, 3.4, 0.5, 3.53],
+        ring: 0.015, // heights, from the ceiling down
+        gap: 0.006,
+        plate: 0.014,
+      },
     ],
   },
   // The stairs, in the u/v frame: a U-shaped stair with winders (wedge-shaped
@@ -828,7 +842,8 @@ export const HOUSE = {
   doorways: {
     'Ground floor': [[0.7, 6.61, 1.35, 6.77], [2.75, 8.78, 2.83, 9.55]],
     'Upper floor': [
-      [2.3, 4.23, 2.95, 4.35],
+      // Sovrum 1's, between its frame's sides in the seller's photo (`bedroom1Back`).
+      [2.35, 4.23, 3.03, 4.35],
       [3.4, 4.23, 4.05, 4.35],
       [1.94, 4.6, 2.19, 5.4],
       [4.14, 4.6, 4.26, 5.4],

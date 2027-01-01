@@ -109,13 +109,15 @@ const WALKS = [
     points: [
       { p: upper(3.0, 6.1), speed: 0.9 },
       { p: upper(2.72, 5.0), speed: 1.2 },
-      { p: upper(2.62, 4.29), speed: 1.1 },
-      { p: upper(2.3, 3.2), speed: 1.1 },
     ],
-    looks: [at(1.17, 0, UPSTAIRS + 1.4), at(0, 2.6, UPSTAIRS + 1.2), at(1.2, 4.23, UPSTAIRS + 1.3), at(2.62, 4.6, UPSTAIRS + 1.5)],
+    photo: 'bedroom1', // in Sovrum 1's doorway
+    speed: 0.8,
   },
+  // To the window, and turn around to look back through the room.
+  { points: [{ p: upper(2.3, 3.2), speed: 1.1 }, { p: upper(1.75, 1.7), speed: 1.1 }], photo: 'bedroom1Back', speed: 0.9 },
   {
     points: [
+      { p: upper(2.2, 2.6), speed: 1.1 },
       { p: upper(2.62, 4.29), speed: 1.0 },
       { p: upper(2.75, 4.85), speed: 0.9 },
       { p: upper(3.17, 5.15), speed: 0.9 },

@@ -58,6 +58,7 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'frosted-window') return frostedWindowParts(f);
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
   if (f.build === 'radiator') return radiatorParts(f);
+  if (f.build === 'ceiling-vent') return ceilingVentParts(f, ceilingHeight);
   if (f.build === 'layered-radiator') return layeredRadiatorParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
   if (f.build === 'curtain-closet') return curtainClosetParts(f, ceilingHeight);
@@ -609,6 +610,22 @@ function pipesParts({ rect, runs, radius, bend, clamps, vent }) {
   for (const c of clamps) parts.push({ name: 'clamp', material: 'steel', box: c.slice(0, 4), y: c.slice(4), seamless: true });
   parts.push({ name: 'vent', material: 'dark', box: [vent.u[0], rect[1], vent.u[1], rect[1] + 0.006], y: vent.y, seamless: true });
   return parts;
+}
+
+// A round air vent: a ring on the ceiling and a plate below it, with the air's
+// gap between them.
+function ceilingVentParts({ rect: [u0, v0, u1, v1], ring, gap, plate }, ceilingHeight) {
+  const centre = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const radius = (u1 - u0) / 2;
+  const disc = (name, material, y, r, topRadius = r) => ({ name, material, cylinder: centre, y, radius: r, topRadius });
+  const under = ceilingHeight - ring;
+  return [
+    disc('vent-ring', 'appliance', [under, ceilingHeight], radius),
+    disc('vent-gap', 'dark', [under - gap, under], radius * 0.85),
+    disc('vent-plate', 'appliance', [under - gap - plate, under - gap], radius * 0.96, radius),
+    // Solid on the plan: it's too small for dashes.
+    { name: 'outline', plan: 'solid', outline: steps(24, 0, 2 * Math.PI, (a) => [centre[0] + radius * Math.cos(a), centre[1] + radius * Math.sin(a)]) },
+  ];
 }
 
 // A wardrobe between walls, facing right (+u): sliding mirror doors, each in its

@@ -237,6 +237,38 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The ceiling's corners, edges and joints and the window wall's baseboard: median 3
+  // pixels, 7 at most, in a 3000 pixel wide photo, given the room's width and a 2.4 m
+  // ceiling. The camera stood in the doorway.
+  bedroom1: {
+    floor: 'upper',
+    room: 'sovrum1',
+    title: 'bedroom 1',
+    u: 2.715,
+    v: 4.243,
+    height: 1.051,
+    turn: -34.94,
+    pitch: 0.51,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
+  // Bedroom 1 from the garden wall, toward the landing. The ceiling's corners and its
+  // edges along both side walls, the corner at the left wall and the baseboard: 1 pixel
+  // at most, in a 3000 pixel wide photo, given the room's size and a 2.4 m ceiling.
+  bedroom1Back: {
+    floor: 'upper',
+    room: 'sovrum1',
+    title: 'bedroom 1 toward the landing',
+    u: 1.649,
+    v: 0.53,
+    height: 0.946,
+    turn: 179.65,
+    pitch: -0.11,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
   // The ceiling's corners, edges and joints, the floor's corner and the top of the
   // balcony door and window: median 3 pixels, 13 at most, in a 3000 pixel wide photo,
   // given the room's width. That puts the ceiling at about 2.4 m.
