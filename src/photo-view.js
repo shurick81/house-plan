@@ -237,6 +237,80 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The family room, from four photos: the ceiling's edges, the room's corners and, where
+  // it's in sight, the floor's edge, given the room's size and a 2.4 m ceiling. Median 1
+  // pixel, 9 at most, in a 3000 pixel wide photo.
+  family: {
+    floor: 'upper',
+    room: 'allrum',
+    title: 'the family room',
+    u: 4.594,
+    v: 8.406,
+    height: 1.04,
+    turn: -120.36,
+    pitch: -0.73,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
+  // Median 1 pixel, 7 at most.
+  familySofa: {
+    floor: 'upper',
+    room: 'allrum',
+    title: 'the family room from the window',
+    u: 4.509,
+    v: 9.436,
+    height: 1.032,
+    turn: -88.7,
+    pitch: -1.31,
+    fov: 57.25, // a 22 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
+  // Median 1 pixel, 9 at most.
+  familyCabinet: {
+    floor: 'upper',
+    room: 'allrum',
+    title: 'the other half of the family room',
+    u: 2.386,
+    v: 8.238,
+    height: 0.981,
+    turn: 114.72,
+    pitch: -1.06,
+    fov: 55.11, // a 23 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
+  // Median under 1 pixel, 3 at most.
+  familyLanding: {
+    floor: 'upper',
+    room: 'allrum',
+    title: 'the family room toward the landing and the stairs',
+    u: 1.917,
+    v: 9.312,
+    height: 0.965,
+    turn: 60.31,
+    pitch: -0.95,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
+  // The far wall's corners and edges, the ceiling's edges along both side walls, and the
+  // bedrooms' ceiling and floor at the window wall, given a 2.4 m ceiling. The right wall
+  // and the bedrooms agree with the render by eye within a few cm; the landing's left
+  // wall is about 9 cm further right in the photo than in the model.
+  landing: {
+    floor: 'upper',
+    room: 'landing',
+    title: 'the landing toward the bedrooms',
+    u: 3.31,
+    v: 8.3,
+    height: 0.94,
+    turn: -0.38,
+    fov: 57.25, // a 22 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
   // The ceiling's corners, edges and joints and the window wall's baseboard: median 3
   // pixels, 7 at most, in a 3000 pixel wide photo, given the room's width and a 2.4 m
   // ceiling. The camera stood in the doorway.

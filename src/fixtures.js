@@ -617,14 +617,19 @@ function pipesParts({ rect, runs, radius, bend, clamps, vent }) {
 }
 
 // A round air vent: a ring on the ceiling and a plate below it, with the air's
-// gap between them.
-function ceilingVentParts({ rect: [u0, v0, u1, v1], ring, gap, plate }, ceilingHeight) {
+// gap between them. With a `base` (thickness) it sits on a flat plate as big as `rect`.
+function ceilingVentParts({ rect, ring, gap, plate, base = 0, radius = (rect[2] - rect[0]) / 2 }, ceilingHeight) {
+  const [u0, v0, u1, v1] = rect;
   const centre = [(u0 + u1) / 2, (v0 + v1) / 2];
-  const radius = (u1 - u0) / 2;
+  const top = ceilingHeight - base;
   const disc = (name, material, y, r, topRadius = r) => ({ name, material, cylinder: centre, y, radius: r, topRadius });
-  const under = ceilingHeight - ring;
+  const under = top - ring;
   return [
-    disc('vent-ring', 'appliance', [under, ceilingHeight], radius),
+    ...(base ? [
+      { name: 'vent-base', material: 'appliance', box: rect, y: [top, ceilingHeight], seamless: true },
+      { name: 'outline', plan: 'solid', box: rect },
+    ] : []),
+    disc('vent-ring', 'appliance', [under, top], radius),
     disc('vent-gap', 'dark', [under - gap, under], radius * 0.85),
     disc('vent-plate', 'appliance', [under - gap - plate, under - gap], radius * 0.96, radius),
     // Solid on the plan: it's too small for dashes.

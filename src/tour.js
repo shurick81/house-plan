@@ -96,10 +96,16 @@ const WALKS = [
       ...climb,
       { p: upper(3.5, 7.15), speed: 1.0 },
       { p: upper(3.05, 7.8), speed: 1.0 },
-      { p: upper(3.03, 8.7), speed: 1.0 },
+      { p: upper(3.5, 8.45), speed: 1.0 },
     ],
-    looks: [at(4.2, 10.77, UPSTAIRS + 1.4), at(1.8, 10.77, UPSTAIRS + 1.4), at(0, 9.0, UPSTAIRS + 1.3), at(3.1, 6, UPSTAIRS + 1.5)],
+    photo: 'family', // to the right in the family room, turning toward its left half
+    speed: 0.9,
   },
+  { points: [], photo: 'familySofa', speed: 0.7 },
+  // Across to the left half, to look back at the right one and the landing.
+  { points: [], photo: 'familyLanding', speed: 1.1 },
+  { points: [], photo: 'familyCabinet', speed: 0.7 },
+  { points: [], photo: 'landing', speed: 0.6 }, // from the family room, toward the bedrooms
   { // in through the bathroom's doorway, from the landing
     points: [{ p: upper(3.12, 7.4), speed: 1.2 }, { p: upper(3.0, 6.75), speed: 1.0 }],
     photo: 'bath',

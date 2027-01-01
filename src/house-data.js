@@ -97,9 +97,10 @@ export const HOUSE = {
       // not measured; a curtain hides its top, so the height is a guess from the
       // light through it. One pane, without a bar in the middle.
       { type: 'window', center: -2.27, width: 1.4, height: 0.65, sill: 1.43, measured: false, bar: false },
-      // Upper floor Allrum windows, from the drawing (sill and height assumed).
-      { type: 'window', center: -1.17, width: 1.4, height: 1.3, sill: 3.6, measured: false },
-      { type: 'window', center: 0.81, width: 1.4, height: 1.3, sill: 3.6, measured: false },
+      // Upper floor Allrum windows, read off three of the seller's photos (`family...`
+      // in photo-view.js), which agree within a few cm, not measured.
+      { type: 'window', center: -0.95, width: 1.6, height: 1.3, sill: 3.6, measured: false },
+      { type: 'window', center: 1.01, width: 1.4, height: 1.3, sill: 3.6, measured: false },
       {
         type: 'recess',
         entrance: true, // the house's way in (sets which way the plans face)
@@ -799,6 +800,33 @@ export const HOUSE = {
         ring: 0.015, // heights, from the ceiling down
         gap: 0.006,
         plate: 0.014,
+      },
+      {
+        name: 'Ventilationsdon',
+        en: 'Family room vent, left',
+        // Above the bookshelf on the left wall. Worked out from two of the seller's
+        // photos (`family` and `familySofa` in photo-view.js), which agree within
+        // 1 cm, not measured, given a 2.4 m ceiling.
+        build: 'ceiling-vent',
+        overhead: true,
+        rect: [0.37, 8.43, 0.51, 8.57],
+        ring: 0.015,
+        gap: 0.01,
+        plate: 0.02,
+      },
+      {
+        name: 'Ventilationsdon',
+        en: 'Family room vent, right',
+        // By the right wall, on a square plate and almost closed. Worked out from two
+        // more photos (`familyCabinet` and `familyLanding`), which agree within 3 cm.
+        build: 'ceiling-vent',
+        overhead: true,
+        rect: [5.505, 8.405, 5.695, 8.595], // the square plate
+        base: 0.005, // its thickness; the ceiling's surface is 3 mm below 2.4 m
+        radius: 0.0725, // of the round vent on it
+        ring: 0.012,
+        gap: 0.002,
+        plate: 0.018,
       },
     ],
   },
