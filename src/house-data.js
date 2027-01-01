@@ -11,11 +11,14 @@
 // calculated: 9.77 m was measured from the door (inside face of the entrance
 // recess's back wall) to the window wall, plus the recess's 1.00 m reach
 // into the house. The wall thickness follows the seller's floor plans.
+// The inside height is the storeys' 2.4 m each plus the 0.3 m slab between them.
+// The upper floor's 2.4 m is read off the seller's photo of Sovrum 2 (within
+// about 5 cm), not measured.
 // Inner doorways are open up to this height, with wall above them.
 export const DOOR_HEIGHT = 2.1;
 
 export const HOUSE = {
-  inner: { length: 10.77, width: 6.06, height: 6 },
+  inner: { length: 10.77, width: 6.06, height: 5.1 },
   innerMeasured: { width: 6.06, doorToWindowWall: 9.77 },
   wallThickness: 0.2,
   // Slab on top of the walls: the upper floor's ceiling and the attic floor.
@@ -68,14 +71,16 @@ export const HOUSE = {
       // the drawing; sill 90 cm above that floor and 130 cm high, assumed.
       // Sovrum 1: 150 cm wide (given), from 0.40 m off the left wall.
       { type: 'window', center: 1.88, width: 1.5, height: 1.3, sill: 3.6 },
-      // Sovrum 2: balcony door (width from the drawing, 210 cm high) right
-      // beside the window, as a door-and-window pair. Hinge (plan's left) and
+      // Sovrum 2: balcony door (width from the drawing) right beside the window,
+      // as a door-and-window pair in one frame, so their tops line up. That top
+      // (2.15 m above the floor) and the window's sill (0.80 m) are read off the
+      // seller's photo, not measured. Hinge (plan's left) and
       // inward swing from the drawing; glazed, as in the street photo.
       {
         type: 'door',
         center: -0.72,
         width: 0.71,
-        height: 2.1,
+        height: 2.15,
         sill: 2.7,
         measured: false,
         hinge: 'right',
@@ -84,7 +89,7 @@ export const HOUSE = {
         leafThickness: 0.05,
         glazed: true,
       },
-      { type: 'window', center: -1.6, width: 1.0, height: 1.3, sill: 3.6, measured: false },
+      { type: 'window', center: -1.6, width: 1.0, height: 1.35, sill: 3.5, measured: false },
     ],
     right: [
       // The laundry's window. Width, position and sill read off the seller's photo,

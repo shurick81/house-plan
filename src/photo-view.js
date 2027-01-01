@@ -237,6 +237,22 @@ const VIEWS = {
     aspect: 1.5,
     exposure: 5.2,
   },
+  // The ceiling's corners, edges and joints, the floor's corner and the top of the
+  // balcony door and window: median 3 pixels, 13 at most, in a 3000 pixel wide photo,
+  // given the room's width. That puts the ceiling at about 2.4 m.
+  bedroom: {
+    floor: 'upper',
+    room: 'sovrum2',
+    title: 'bedroom 2 with the balcony door',
+    u: 3.556,
+    v: 4.153,
+    height: 1.0,
+    turn: 34.33,
+    pitch: 0.76,
+    fov: 61.93, // a 20 mm lens, from the photo's metadata
+    aspect: 1.5,
+    exposure: 5.2,
+  },
 };
 export const PHOTO_VIEWS = Object.fromEntries(
   Object.entries(VIEWS).map(([key, view]) => [key, { near: 0.05, pitch: 0, ...view, key, name: viewName(view) }])

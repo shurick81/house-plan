@@ -116,9 +116,12 @@ const WALKS = [
       { p: upper(2.75, 4.85), speed: 0.9 },
       { p: upper(3.17, 5.15), speed: 0.9 },
       { p: upper(3.6, 4.85), speed: 0.9 },
-      { p: upper(3.73, 4.29), speed: 0.9 },
-      { p: upper(3.95, 3.3), speed: 1.1 },
     ],
+    photo: 'bedroom', // just inside Sovrum 2's doorway
+    speed: 0.8,
+  },
+  {
+    points: [{ p: upper(3.95, 3.3), speed: 1.1 }],
     looks: [at(5.0, 0, UPSTAIRS + 1.3), at(4.3, 0, UPSTAIRS + 1.2)],
   },
 ];
