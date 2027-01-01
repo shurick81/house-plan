@@ -144,6 +144,22 @@ const VIEWS = {
     hide: ['fixture-Wardrobe'],
     exposure: 5.2,
   },
+  // Not a photo but a still from the owners' video of the island, turned upright. The
+  // island, the wall cabinets and the hood: median 4 pixels in the 1920 pixel high frame.
+  bar: {
+    floor: 'ground',
+    room: 'kitchen',
+    title: 'the kitchen island from the living room side',
+    u: 3.155,
+    v: 5.979,
+    height: 1.482,
+    turn: -30.23,
+    pitch: -16.46,
+    fov: 87.01, // the phone's wide lens
+    aspect: 0.6,
+    video: true,
+    exposure: 5.2,
+  },
   // Ceiling and floor edges of the right wall, plus ceiling joints and pictures
   // on it located from the 'living' photo: median 5 pixels, 9 at most, in a 3000
   // pixel wide photo.

@@ -314,6 +314,13 @@ export const HOUSE = {
           { type: 'sink-cabinet', width: 0.8, fronts: [1, 2, 2], handles: 1 },
           { type: 'door', width: 0.4, fronts: [1] },
         ],
+        // The living-room side, from the seller's photos (`living`, `island` and `dining`
+        // in photo-view.js), which agree within 2-3 cm, and the owners' video. Three
+        // cabinets from the hall end, each a drawer over a door that meet at `drawer`.
+        livingSide: [{ width: 0.6, drawer: 0.715 }, { width: 0.6, drawer: 0.715 }, { width: 0.6, drawer: 0.715 }],
+        // The rest is a bar: the worktop sticks out 40 cm over a panel at u = `back`
+        // with a joint at `seam`. `radius` is the worktop's round corner (by eye).
+        bar: { back: 2.4, seam: 0.72, baseboard: 0.065, radius: 0.2 },
         sink: { rect: [1.78, 4.7, 2.27, 5.68], bowl: [1.84, 4.76, 2.18, 5.18], depth: 0.16 },
         tap: { at: [2.225, 4.64], height: 0.4, reach: 0.2 },
         hob: { rect: [1.77, 3.41, 2.28, 3.99] },
@@ -525,10 +532,10 @@ export const HOUSE = {
         rect: [0.56, 2.29, 4.16, 7.65],
         strips: [
           // The dining area's parquet meets the kitchen's under a rounded strip. It
-          // runs from the cabinets (v from the seller's kitchen photo) and turns
-          // the corner to the island's end. How far it gets (u) is judged by eye.
-          { rect: [0.56, 2.295, 2.77, 2.34], top: 0.01, material: 'oak-strip' },
-          { rect: [2.725, 2.34, 2.77, 2.78], top: 0.01, material: 'oak-strip' },
+          // runs from the cabinets and turns the corner to the island's end panel
+          // (from the seller's dining area photo; the kitchen photo agrees).
+          { rect: [0.56, 2.44, 2.44, 2.49], top: 0.01, material: 'oak-strip' },
+          { rect: [2.39, 2.49, 2.44, 2.78], top: 0.01, material: 'oak-strip' },
           // The laundry's threshold, with a dark gap toward the kitchen.
           { rect: [0.7, 6.61, 1.35, 6.62], top: 0.001, material: 'dark' },
           { rect: [0.7, 6.62, 1.35, 6.69], top: 0.012, material: 'oak-strip' },

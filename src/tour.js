@@ -54,6 +54,7 @@ const WALKS = [
   },
   { points: [{ p: ground(3.4, 8.7), speed: 0.8 }], photo: 'living', speed: 1.2 },
   { points: [], photo: 'island', speed: 1.0 },
+  { points: [], photo: 'bar', speed: 0.8 },
   { points: [], photo: 'sofa', speed: 1.0 },
   {
     points: [

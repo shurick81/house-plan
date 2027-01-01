@@ -39,6 +39,7 @@ export const FIXTURE_MATERIALS = {
   'oak-strip': { color: 0xc08f58, roughness: 0.4, metalness: 0 }, // between two floors
   beech: { color: 0xd8b88c, roughness: 0.45, metalness: 0 }, // the laundry's worktops
   'grey-front': { color: 0xb4b5bb, roughness: 0.45, metalness: 0 }, // the laundry's cabinets
+  'black-metal': { color: 0x1d1c1c, roughness: 0.5, metalness: 0.3 }, // the handles on the island's living-room side
   concrete: { color: 0xa9a59e, roughness: 0.9, metalness: 0 },
 };
 
@@ -673,11 +674,11 @@ function ceilingBoxParts(f, ceilingHeight) {
 // A bar handle on two feet, on a front whose outer face is at u = `face` and
 // looks toward low u (`dir` -1) or high u (1). Lies down or stands up,
 // whichever way it's longer.
-function addHandle(add, face, dir, [v0, v1], [y0, y1]) {
+function addHandle(add, face, dir, [v0, v1], [y0, y1], material = 'steel') {
   const across = (from, to) => [face + dir * from, face + dir * to].sort((a, b) => a - b);
   const part = (from, to, v, y) => {
     const [a, b] = across(from, to);
-    add('handle', 'steel', [a, v[0], b, v[1]], y);
+    add('handle', material, [a, v[0], b, v[1]], y);
   };
   part(0.022, 0.032, [v0, v1], [y0, y1]);
   const foot = 0.012;
@@ -825,7 +826,7 @@ function ovenTowerFronts(add, parts, m, { toeKick, top }, face, [a, b]) {
 // Everything runs along v; `modules` are listed from the far (garden) end.
 function islandParts(f, ceilingHeight) {
   const [u0, v0, u1, v1] = f.rect;
-  const { overhang, worktopThickness, toeKick, cabinetDepth, modules, sink, tap, hob, hood } = f;
+  const { overhang, worktopThickness, toeKick, cabinetDepth, modules, livingSide, bar, sink, tap, hob, hood } = f;
   const parts = [];
   const add = (name, material, box, y, extra) => parts.push({ name, material, box, y, ...extra });
 
@@ -838,14 +839,33 @@ function islandParts(f, ceilingHeight) {
   const end = start + modules.reduce((sum, m) => sum + m.width, 0);
 
   // Dark inside, seen only in the gaps; kept low enough to clear the sink bowl.
-  add('inside', 'dark', [face + FRONT, start, back - FRONT, end], [toeKick, under - 0.2]);
+  const barEnd = end - livingSide.reduce((sum, m) => sum + m.width, 0); // the living-room side's cabinets start here
+  add('inside', 'dark', [face + FRONT, start, bar.back - FRONT, barEnd], [toeKick, under - 0.2]);
+  add('inside', 'dark', [face + FRONT, barEnd, back - FRONT, end], [toeKick, under - 0.2]);
   add('toe-kick', 'wood', [face + 0.06, start, face + 0.08, end], [0, toeKick]);
-  // Panels down to the floor: two at each end, and the living-room side.
-  for (const [a, b] of [[start - FRONT, start], [end, end + FRONT]]) {
-    add('end-panel', 'wood', [face, a, split - GAP, b], [0, under]);
-    add('end-panel', 'wood', [split + GAP, a, back, b], [0, under]);
+  add('toe-kick', 'wood', [back - 0.08, barEnd, back - 0.06, end], [0, toeKick]);
+  // Panels down to the floor: the garden end, and two at the hall end.
+  add('end-panel', 'wood', [face, start - FRONT, bar.back, start], [0, under]);
+  add('end-panel', 'wood', [face, end, split - GAP, end + FRONT], [0, under]);
+  add('end-panel', 'wood', [split + GAP, end, back, end + FRONT], [0, under]);
+  // The bar: the worktop sticks out over a set-back panel, as far as the cabinets' side.
+  add('bar-panel', 'wood', [bar.back - FRONT, start, bar.back, barEnd - FRONT], [0, bar.seam - GAP / 2]);
+  add('bar-panel', 'wood', [bar.back - FRONT, start, bar.back, barEnd - FRONT], [bar.seam + GAP / 2, under]);
+  add('bar-baseboard', 'oak-strip', [bar.back, start, bar.back + 0.012, barEnd - FRONT], [0, bar.baseboard]);
+  add('side-panel', 'wood', [bar.back - FRONT, barEnd - FRONT, back, barEnd], [toeKick, under]);
+  add('side-panel', 'wood', [bar.back - FRONT, barEnd - FRONT, back - 0.06, barEnd], [0, toeKick], { seamless: true });
+
+  // Living-room side: a drawer above a door in each cabinet, with black handles.
+  let w0 = barEnd;
+  for (const { width, drawer } of livingSide) {
+    const [a, b] = [w0 + GAP / 2, w0 + width - GAP / 2];
+    const mid = (a + b) / 2;
+    add('drawers', 'wood', [back - FRONT, a, back, b], [drawer + GAP / 2, under - GAP]);
+    add('door', 'wood', [back - FRONT, a, back, b], [toeKick, drawer - GAP / 2]);
+    addHandle(add, back, 1, [mid - 0.085, mid + 0.085], [drawer + 0.06, drawer + 0.07], 'black-metal');
+    addHandle(add, back, 1, [a + 0.03, a + 0.04], [drawer - 0.22, drawer - 0.07], 'black-metal');
+    w0 += width;
   }
-  add('back-panel', 'wood', [back - FRONT, start, back, end], [0, under]);
 
   let v = start;
   for (const m of modules) {
@@ -869,10 +889,16 @@ function islandParts(f, ceilingHeight) {
     v += m.width;
   }
 
-  // Worktop: four pieces around the hole for the sink bowl.
+  // Worktop: four pieces around the hole for the sink bowl. The corner over the bar is round.
   const [b0, c0, b1, c1] = sink.bowl;
   const slab = (box) => add('worktop', 'worktop', box, [under, top], { seamless: true });
-  slab([u0, v0, u1, c0]);
+  const turn = bar.radius;
+  const round = [[u0, v0], ...Array.from({ length: 13 }, (_, i) => {
+    const a = (Math.PI / 2) * (i / 12);
+    return [u1 - turn + turn * Math.sin(a), v0 + turn - turn * Math.cos(a)];
+  })];
+  const upTo = (v2) => [...round, [u1, v2], [u0, v2]];
+  parts.push({ name: 'worktop', material: 'worktop', rings: [under, top].map((h) => upTo(c0).map((q) => [...q, h])) });
   slab([u0, c1, u1, v1]);
   slab([u0, c0, b0, c1]);
   slab([b1, c0, u1, c1]);
@@ -924,6 +950,8 @@ function islandParts(f, ceilingHeight) {
 
   // What the floor plan outlines.
   const outline = (box, plan) => parts.push({ name: 'outline', plan, box });
+  parts.push({ name: 'outline', plan: 'body', outline: upTo(v1) });
+  outline([bar.back, start, back, barEnd], 'dashed'); // the open space under the bar
   outline(sink.rect, 'solid');
   outline(sink.bowl, 'solid');
   outline(hob.rect, 'solid');
