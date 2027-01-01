@@ -7,8 +7,8 @@ export function createCompare() {
   const photo = document.getElementById('compare-photo');
   const slider = document.getElementById('compare-slider');
 
-  document.getElementById('compare-render').src = `/views/${PHOTO_VIEW.name}-render.jpg`;
-  photo.src = `/views/${PHOTO_VIEW.name}-photo.jpg`;
+  document.getElementById('compare-render').src = `./views/${PHOTO_VIEW.name}-render.jpg`;
+  photo.src = `./views/${PHOTO_VIEW.name}-photo.jpg`;
 
   const mix = () => {
     photo.style.opacity = String(slider.value / 100);

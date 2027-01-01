@@ -16,6 +16,10 @@ npm run build      # outputs static files to dist/
 npm run preview    # serves dist/ at http://localhost:4173
 ```
 
+## Deploy to GitHub Pages
+
+Every push to `main` builds the site and publishes it at https://www.sapozhkov.net/house-plan/ (`.github/workflows/pages.yml`). This needs Settings > Pages > Source set to "GitHub Actions".
+
 ## Deploy to Cloudflare Pages
 
 Connect the repository in Cloudflare Pages with these settings:
