@@ -46,7 +46,7 @@ export const FURNITURE = [
   },
   {
     id: 'bed',
-    name: 'Storage bed',
+    name: 'Elenas bed',
     product: 'IKEA SLÄKT, bed frame with storage and slatted base',
     article: '292.919.56',
     link: 'https://www.ikea.com/se/sv/p/slaekt-saengstomme-m-foervaring-ribbotten-vit-s29291956/',
