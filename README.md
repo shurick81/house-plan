@@ -37,6 +37,7 @@ Two pages share one description of the house:
 - `src/fixtures.js`: builds detailed fixtures (the kitchen island and cabinets, the balcony, the patio) from the house data, for both pages and Blender
 
 - `src/finishes.js`: every shared material: colours, and the patterns for parquet, tiles, plaster and wallpaper. Rooms pick theirs with `finish` in the house data.
+- `src/finish-material.js`: turns a finish into a three.js material, for the 3D model and the furniture
 - `src/surfaces.js`: works out which finish goes on which piece of wall, floor and ceiling, for the 3D page and Blender
 - `src/textures.js`, `scripts/textures.js`: draw the patterns and write them as images to `public/textures/` (not in git). This runs by itself before `npm run dev`, `npm run build` and `npm run blender`.
 
@@ -57,6 +58,13 @@ Floor plans (`plan.html`, served at `/plan.html`):
 
 - `src/plan.js`: draws each floor as an SVG from the house data
 - `src/plan.css`: styles
+
+Furniture (`furniture.html`, served at `/furniture.html`), to choose from and see to scale on a floor, one piece at a time:
+
+- `src/furniture-data.js`: **the furniture itself**: sizes in centimetres, materials, links and the measurements to show. Add a piece here.
+- `src/furniture.js`: builds each piece as one rigid 3D object, with a builder per product
+- `src/furniture-page.js`: the page's scene, camera, measurements and list
+- `src/furniture.css`: styles
 
 Blender model (`blender/`, needs [Blender](https://www.blender.org) 5 and, for the video, ffmpeg):
 

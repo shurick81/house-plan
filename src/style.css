@@ -337,6 +337,13 @@ body {
   cursor: pointer;
 }
 
+/* Below the links, where they don't fit side by side. */
+@media (max-width: 560px) {
+  #go-to-photo {
+    top: 60px;
+  }
+}
+
 /* The photo comparison, over the 3D view. The images are fitted whole, which
    is what photoFov() in photo-view.js matches the 3D camera to. */
 #compare {

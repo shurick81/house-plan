@@ -88,6 +88,11 @@ export const FINISHES = {
     pattern: 'tiles', stagger: true, size: [1.2, 1.2], pixels: [512, 512], tile: [0.3, 0.3], grout: 0.004,
     roughness: 0.4, relief: 0.001, colors: [0xa9a9ab, 0xd8d8da, 0xe0e0e2],
   },
+  // Furniture (furniture-data.js)
+  'rocco-grey': { // the sofa's woven fabric: #7f7f7f on average in Mio's photos
+    pattern: 'weave', size: [0.3, 0.3], pixels: [512, 512], thread: 0.0015, roughness: 0.95, relief: 0.0006,
+    colors: [0x4a4a4b, 0x7f7f7f, 0xb4b4b3],
+  },
 };
 
 // A patterned finish's image files, written by scripts/textures.js.

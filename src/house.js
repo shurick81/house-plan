@@ -4,7 +4,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { DOOR_HEIGHT, HOUSE, innerWalls, levels, measuredSizes, outerDimensions, roofDimensions, slabOutline, stairGeometry, zoneArea, zoneToHouse } from './house-data.js';
 import { FIXTURE_MATERIALS, fixtureParts, outdoorParts, stairParts } from './fixtures.js';
-import { FINISHES, MATERIALS, textureFiles } from './finishes.js';
+import { MATERIALS } from './finishes.js';
+import { finishMaterial } from './finish-material.js';
 import { surfacesByFinish } from './surfaces.js';
 
 // The 3D model, built from the shared data in house-data.js.
@@ -383,23 +384,6 @@ function createStairs(house, mat, details) {
   }
   if (details) g.add(createParts(stairParts(house), 'stair-parts', 0, house, mat));
   return g;
-}
-
-function finishMaterial(name) {
-  const { color, roughness, relief, size } = FINISHES[name];
-  const files = textureFiles(name);
-  const load = (file, colorSpace) => {
-    const texture = new THREE.TextureLoader().load(`./textures/${file}`);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(1 / size[0], 1 / size[1]); // the faces' UVs are in meters
-    texture.colorSpace = colorSpace;
-    texture.anisotropy = 8; // sharp on floors seen at a shallow angle
-    return texture;
-  };
-  const material = new THREE.MeshStandardMaterial({ color: color ?? 0xffffff, roughness });
-  if (files.color) material.map = load(files.color, THREE.SRGBColorSpace);
-  if (files.relief) Object.assign(material, { bumpMap: load(files.relief, THREE.NoColorSpace), bumpScale: relief });
-  return material;
 }
 
 // What covers the walls, floors and ceilings, as one mesh per finish.

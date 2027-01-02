@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>House Plan · Furniture</title>
+    <link rel="stylesheet" href="/src/furniture.css" />
+  </head>
+  <body>
+    <main id="app" aria-label="3D view of the furniture. Drag to turn, scroll to zoom."></main>
+    <nav id="nav"><a href="./">3D model</a><a href="./plan.html">Floor plans</a><a href="./furniture.html" aria-current="page">Furniture</a></nav>
+    <aside id="panel">
+      <h1>Furniture</h1>
+      <div id="pieces"></div>
+      <label id="measures-toggle"><input type="checkbox" id="show-measures" checked />Show measurements</label>
+    </aside>
+    <script type="module" src="/src/furniture-page.js"></script>
+  </body>
+</html>

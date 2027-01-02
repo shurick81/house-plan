@@ -125,6 +125,21 @@ const PATTERNS = {
     };
   },
 
+  // Plain weave of uneven yarn: threads across and along take turns on top, and
+  // each is lighter or darker for most of a centimetre at a time.
+  weave({ size: [w, h], thread }, rand) {
+    const [nx, ny] = [Math.round(w / thread), Math.round(h / thread)];
+    const along = noise(nx, Math.round(ny / 5), rand);
+    const across = noise(Math.round(nx / 5), ny, rand);
+    return (x, y) => {
+      const [p, q] = [(x / w) * nx, (y / h) * ny];
+      const upright = mod(Math.floor(p) + Math.floor(q), 2) === 0;
+      const yarn = upright ? along(x / w, y / h) : across(x / w, y / h);
+      const round = Math.sin(mod(upright ? p : q, 1) * Math.PI); // high in the thread's middle
+      return [0.5 + (yarn - 0.5) * 1.1 + (round - 0.64) * 0.25, round];
+    };
+  },
+
   // Winding stems with pairs of leaves, lighter than the background.
   leaves({ size: [w, h] }, rand) {
     const stem = (x0, y) => x0 + 0.03 * Math.sin((y / h) * 2 * Math.PI + x0 * 40);
