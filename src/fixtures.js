@@ -63,6 +63,8 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'frosted-window') return frostedWindowParts(f);
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
   if (f.build === 'radiator') return radiatorParts(f);
+  if (f.build === 'panel-radiator') return panelRadiatorParts(f);
+  if (f.build === 'rocker-switch') return rockerSwitchParts(f);
   if (f.build === 'switch-panel') return switchPanelParts(f);
   if (f.build === 'round-dimmers') return roundDimmersParts(f);
   if (f.build === 'ceiling-vent') return ceilingVentParts(f, ceilingHeight);
@@ -343,6 +345,56 @@ function radiatorParts(f) {
   tube('radiator-pipe', 'appliance', [[pu, pv, 0], [pu, pv, pipe.top]], pipe.radius);
 
   parts.push({ name: 'outline', plan: 'body', outline: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });
+  return parts;
+}
+
+// Places things on a wall: (s, out) is a point `s` along it and `out` from it into
+// the room, as [u, v]. `side` is the side of the room the wall is on, as on the plans.
+const onWall = (side, wall) => (s, out) => ({
+  garden: [s, wall + out], entrance: [s, wall - out], left: [wall + out, s], right: [wall - out, s],
+})[side];
+
+// A panel radiator on any wall, from `span[0]` to `span[1]` along it: a ribbed front
+// between two bands. `valve`, if it's in the photos, is at one end: a bent pipe from
+// the top, the valve with its knob pointing away, and the pipe down to the floor.
+function panelRadiatorParts({ side, wall, span: [a, b], bottom, height, pitch, valve }) {
+  const at = onWall(side, wall);
+  const [back, front, band] = [0.04, 0.1, 0.04]; // from the wall, and the bands' height
+  const top = bottom + height;
+  const parts = [];
+  const ribs = Math.round((b - a) / pitch);
+  const rib = (b - a) / ribs;
+  const profile = (face, h) => [
+    [a, back], [a, face - 0.004],
+    ...Array.from({ length: ribs }, (_, i) => a + i * rib).flatMap((s) => [
+      [s + 0.004, face], [s + rib - 0.004, face], [s + rib, face - 0.004],
+    ]),
+    [b, back],
+  ].map(([s, out]) => [...at(s, out), h]);
+  const solid = (name, face, y0, y1) =>
+    parts.push({ name, material: 'appliance', rings: [profile(face, y0), profile(face, y1)] });
+  solid('radiator-panel', front - 0.003, bottom + band, top - band);
+  solid('radiator-band', front, bottom, bottom + band);
+  solid('radiator-band', front, top - band, top);
+  const box = (s0, s1, o0, o1) => {
+    const [[u0, v0], [u1, v1]] = [at(s0, o0), at(s1, o1)];
+    return [Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1)];
+  };
+  for (const s of [a + 0.1, b - 0.1]) {
+    parts.push({ name: 'radiator-bracket', material: 'appliance', box: box(s - 0.012, s + 0.012, 0, back), y: [bottom + 0.05, top - 0.05], seamless: true });
+  }
+  if (valve) {
+    const [end, away] = valve === 'start' ? [a, -1] : [b, 1];
+    const mid = (back + front) / 2;
+    const tube = (name, material, radius, ...points) =>
+      parts.push({ name, material, radius, tube: points.map(([d, h]) => [...at(end + away * d, mid), h]) });
+    const knob = top - 0.09;
+    tube('radiator-elbow', 'steel', 0.01, [0, top - 0.025], [0.035, top - 0.025], [0.035, knob]);
+    tube('radiator-valve', 'steel', 0.014, [0.035, knob - 0.025], [0.035, knob + 0.025]);
+    tube('radiator-knob', 'radiator', 0.018, [0.055, knob], [0.11, knob]);
+    tube('radiator-pipe', 'appliance', 0.008, [0.035, knob - 0.025], [0.035, 0]);
+  }
+  parts.push({ name: 'outline', plan: 'body', outline: [at(a, back), at(b, back), at(b, front), at(a, front)] });
   return parts;
 }
 
@@ -659,17 +711,31 @@ function switchPanelParts({ rect: [u0, , u1, wall], middle, size: [width, height
   return parts;
 }
 
-// Round dimmers on a garden-side wall: a flat rim, a dome on it and a knob.
-function roundDimmersParts({ rect: [, wall], at, middle, radius }) {
-  return at.flatMap((u) => {
-    const ring = (out, r) => steps(32, 0, 2 * Math.PI, (a) => [u + r * Math.cos(a), wall + out, middle + r * Math.sin(a)]).slice(0, -1);
-    const part = (name, ...rings) => ({ name, material: 'appliance', rings: rings.map(([out, r]) => ring(out, r)) });
+// Round dimmers on a wall: a flat rim, a dome on it and a knob.
+function roundDimmersParts({ side = 'garden', wall, at: places, middle, radius, material = 'appliance' }) {
+  const at = onWall(side, wall);
+  return places.flatMap((s) => {
+    const ring = (out, r) => steps(32, 0, 2 * Math.PI, (a) => [...at(s + r * Math.cos(a), out), middle + r * Math.sin(a)]).slice(0, -1);
+    const part = (name, ...rings) => ({ name, material, rings: rings.map(([out, r]) => ring(out, r)) });
     return [
       part('dimmer-rim', [0, radius], [0.007, radius], [0.009, radius * 0.96]),
       part('dimmer-dome', [0.008, radius * 0.74], [0.017, radius * 0.66], [0.021, radius * 0.5]),
       part('dimmer-knob', [0.02, radius * 0.3], [0.036, radius * 0.28], [0.038, radius * 0.24]),
     ];
   });
+}
+
+// A square white switch on an entrance-side wall: a frame with `rockers` side by side.
+function rockerSwitchParts({ wall, at: u, middle, size, rockers }) {
+  const plate = (name, u0, u1, half, from, to) =>
+    ({ name, material: 'appliance', box: [u0, wall - to, u1, wall - from], y: [middle - half, middle + half] });
+  const half = size * 0.34;
+  const width = (2 * half) / rockers;
+  return [
+    plate('switch-frame', u - size / 2, u + size / 2, size / 2, 0, 0.009),
+    ...Array.from({ length: rockers }, (_, i) => u - half + i * width)
+      .map((u0) => plate('switch', u0 + 0.0005, u0 + width - 0.0005, half, 0.009, 0.013)),
+  ];
 }
 
 // A wardrobe between walls, facing right (+u): sliding mirror doors, each in its

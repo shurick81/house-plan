@@ -687,6 +687,93 @@ export const HOUSE = {
         aim: [2.37, 9.0], // the spot on the floor they lean toward
         beam: 130, // degrees
       },
+      // More radiators and switches, read off the seller's photos (keys of photo-view.js), not measured.
+      {
+        name: 'Vardagsrumselement',
+        en: 'Living room radiator',
+        // Under the big garden window. Its right end is in `sofa` and `living`, its left
+        // one from the valve, seen through the curtain in `island`. A chest hides its
+        // middle, so it's assumed to be one radiator, not two.
+        build: 'panel-radiator',
+        rect: [3.1, 0.04, 5.115, 0.1],
+        side: 'garden',
+        wall: 0, // v
+        span: [3.1, 5.115], // u
+        bottom: 0.16,
+        height: 0.43,
+        pitch: 0.033, // of the ribs
+        valve: 'start',
+      },
+      {
+        name: 'Hallelement',
+        en: 'Hall radiator',
+        // Only in the wardrobe's mirror in `hall`. A chest of drawers hides all but 30 cm
+        // at the front door's end, so the length is assumed.
+        build: 'panel-radiator',
+        rect: [4.02, 8.68, 4.08, 9.68],
+        side: 'right',
+        wall: 4.12, // u
+        span: [8.68, 9.68], // v
+        bottom: 0.13,
+        height: 0.6,
+        pitch: 0.033, // of the ribs
+      },
+      {
+        name: 'Tvättstugeelement',
+        en: 'Laundry radiator',
+        // Under the window, from `laundry`. The washing machine hides its left end in the
+        // photo (+u), so the length, at least 68 cm, is assumed.
+        build: 'panel-radiator',
+        rect: [0.42, 10.67, 1.22, 10.73],
+        side: 'entrance',
+        wall: 10.77, // v
+        span: [0.42, 1.22], // u
+        bottom: 0.185,
+        height: 0.58,
+        pitch: 0.033, // of the ribs
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Hall light switch',
+        // Between the front door and the toilet's door, from `hall`.
+        build: 'rocker-switch',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [2.836, 9.75, 2.916, 9.77],
+        wall: 9.77, // v
+        at: 2.876, // u of its middle
+        middle: 1.316,
+        size: 0.08,
+        rockers: 2,
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Closet light switch',
+        // Beside the closet under the stairs, from `hall`. The model's strip of wall there
+        // is 5 cm wide and the photo's about 8, so the nook's side covers part of it.
+        build: 'rocker-switch',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [4.205, 7.66, 4.285, 7.68],
+        wall: 7.68, // v
+        at: 4.245, // u of its middle
+        middle: 1.197,
+        size: 0.08,
+        rockers: 1,
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Stairs light switch',
+        // Round and black, on the wall between the stairs' flights: `stairs` and `across`
+        // agree within 3 cm.
+        build: 'round-dimmers',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [4.192, 6.57, 4.308, 6.61],
+        side: 'entrance',
+        wall: 6.61, // v
+        at: [4.25],
+        middle: 1.25,
+        radius: 0.058,
+        material: 'anthracite',
+      },
     ],
     // The bathroom, read off the seller's photo (`bath` in photo-view.js), not
     // measured. The scale is from the wall tiles, taken as 40 × 25 cm; the floor's
@@ -852,10 +939,110 @@ export const HOUSE = {
         // judged by eye.
         build: 'round-dimmers',
         overhead: true, // on the wall, and too small for the plan: not drawn there
-        rect: [2.031, 7.77, 4.29, 7.81], // v starts at the wall
+        rect: [2.031, 7.77, 4.29, 7.81],
+        wall: 7.77, // v
         at: [2.089, 4.232], // u of their middles
         middle: 1.28, // height of their middles
         radius: 0.058,
+      },
+      // More radiators and switches, read off the seller's photos (keys of photo-view.js), not measured.
+      {
+        name: 'Sovrum 1-element',
+        en: 'Bedroom 1 radiator',
+        // Under the window, from `bedroom1`. Curtains cover both ends: the right one shows
+        // through, and the left one is assumed, as far from the window's middle.
+        build: 'panel-radiator',
+        rect: [0.84, 0.04, 2.04, 0.1],
+        side: 'garden',
+        wall: 0, // v
+        span: [0.84, 2.04], // u
+        bottom: 0.125,
+        height: 0.575,
+        pitch: 0.033, // of the ribs
+      },
+      {
+        name: 'Sovrum 2-element',
+        en: 'Bedroom 2 radiator',
+        // Under the window, beside the balcony door, from `bedroom`, which shows its top
+        // and the valve. The bed and a curtain hide the rest: length and underside assumed.
+        build: 'panel-radiator',
+        rect: [4.25, 0.04, 5.05, 0.1],
+        side: 'garden',
+        wall: 0, // v
+        span: [4.25, 5.05], // u
+        bottom: 0.15,
+        height: 0.455,
+        pitch: 0.033, // of the ribs
+        valve: 'start',
+      },
+      {
+        name: 'Allrumselement',
+        en: 'Family room radiator, left',
+        // Under the window on the left from inside, from `familyCabinet`. The armchair hides
+        // its ends, so the length is assumed: centred under the window. (`family` puts it
+        // 10 cm higher, but its floor line is off by more than that.)
+        build: 'panel-radiator',
+        rect: [3.38, 10.67, 4.58, 10.73],
+        side: 'entrance',
+        wall: 10.77, // v
+        span: [3.38, 4.58], // u
+        bottom: 0.145,
+        height: 0.485,
+        pitch: 0.033, // of the ribs
+      },
+      {
+        name: 'Allrumselement',
+        en: 'Family room radiator, right',
+        // Under the other window. `family` and `familySofa` agree on the valve's end within
+        // 3 cm. The sofa hides the rest: length and underside are assumed.
+        build: 'panel-radiator',
+        rect: [1.35, 10.67, 2.67, 10.73],
+        side: 'entrance',
+        wall: 10.77, // v
+        span: [1.35, 2.67], // u
+        bottom: 0.15,
+        height: 0.55,
+        pitch: 0.045, // of the ribs
+        valve: 'end',
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Landing light switch',
+        // Between the closet's door and the wardrobe, from `familyLanding`.
+        build: 'round-dimmers',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [4.1, 5.062, 4.14, 5.178],
+        side: 'right',
+        wall: 4.14, // u
+        at: [5.12],
+        middle: 1.267,
+        radius: 0.058,
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Bedroom 1 light switch',
+        // Beside the door, from `bedroom1Back`.
+        build: 'round-dimmers',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [2.132, 4.19, 2.248, 4.23],
+        side: 'entrance',
+        wall: 4.23, // v
+        at: [2.19],
+        middle: 1.25,
+        radius: 0.058,
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Bedroom 2 light switch',
+        // Beside the door, from `bedroomBack`.
+        build: 'rocker-switch',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [4.22, 4.21, 4.308, 4.23],
+        wall: 4.23, // v
+        at: 4.264, // u of its middle
+        middle: 1.214,
+        size: 0.088,
+        rockers: 1,
       },
     ],
   },
@@ -933,7 +1120,9 @@ export const HOUSE = {
       [2.35, 4.23, 3.03, 4.35],
       [3.4, 4.23, 4.05, 4.35],
       [1.94, 4.6, 2.19, 5.4],
-      [4.14, 4.6, 4.26, 5.4],
+      // The right closet's. Its door is in two of the seller's photos (`landing` and
+      // `familyLanding`), which agree within 4 cm; not measured.
+      [4.14, 4.42, 4.26, 5.01],
       // The bathroom's. In the seller's photo its garden side is at v = 6.06 at most,
       // 15 cm closer to the garden than on the drawing. The width is assumed.
       [2.07, 6.05, 2.19, 6.85],
