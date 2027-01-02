@@ -1,5 +1,10 @@
 // The photo comparison: a prerendered Blender image and the real photo on top
 // of the 3D view, with a slider that fades from one to the other.
+
+// A file in public/views, with its content's hash (from vite.config.js) in the
+// address, so that browsers don't show a saved copy of an older version.
+const viewFile = (file) => `./views/${file}?v=${__VIEW_HASHES__[file] ?? ''}`;
+
 export function createCompare() {
   const root = document.getElementById('compare');
   const render = document.getElementById('compare-render');
@@ -13,7 +18,7 @@ export function createCompare() {
     root.classList.toggle('video', on);
     videoButton.textContent = on ? 'Back to photo' : 'Play video';
     if (on) {
-      const src = `./views/${shown.name}-video.mp4`;
+      const src = viewFile(`${shown.name}-video.mp4`);
       if (video.getAttribute('src') !== src) video.src = src; // not loaded until asked for
       video.currentTime = 0;
       video.play().catch(() => {}); // stopped before it started
@@ -29,9 +34,9 @@ export function createCompare() {
   mix();
 
   const load = ({ name, title }) => {
-    render.src = `./views/${name}-render.jpg`;
+    render.src = viewFile(`${name}-render.jpg`);
     render.alt = `Blender render of ${title}`;
-    photo.src = `./views/${name}-photo.jpg`;
+    photo.src = viewFile(`${name}-photo.jpg`);
     photo.alt = `Photo of ${title}`;
   };
 
