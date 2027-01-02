@@ -36,6 +36,7 @@ export const FIXTURE_MATERIALS = {
   gloss: { color: 0xf1efea, roughness: 0.35, metalness: 0 }, // white gloss paint: the handrails and their posts
   sage: { color: 0xa5a79f, roughness: 0.9, metalness: 0 }, // painted like the hall's walls (finishes.js)
   track: { color: 0xd2d2cf, roughness: 0.4, metalness: 0.2 }, // the wardrobe's rails and door frames
+  'grey-glass': { color: 0x8d9799, roughness: 0.12, metalness: 0 }, // the landing wardrobe's doors, frosted behind
   curtain: { color: 0x17181f, roughness: 0.95, metalness: 0 },
   'oak-strip': { color: 0xc08f58, roughness: 0.4, metalness: 0 }, // between two floors
   beech: { color: 0xd8b88c, roughness: 0.45, metalness: 0 }, // the laundry's worktops
@@ -63,9 +64,11 @@ export function fixtureParts(f, ceilingHeight) {
   if (f.build === 'mirror-cabinet') return mirrorCabinetParts(f);
   if (f.build === 'radiator') return radiatorParts(f);
   if (f.build === 'switch-panel') return switchPanelParts(f);
+  if (f.build === 'round-dimmers') return roundDimmersParts(f);
   if (f.build === 'ceiling-vent') return ceilingVentParts(f, ceilingHeight);
   if (f.build === 'layered-radiator') return layeredRadiatorParts(f);
   if (f.build === 'sliding-wardrobe') return slidingWardrobeParts(f, ceilingHeight);
+  if (f.build === 'glass-wardrobe') return glassWardrobeParts(f);
   if (f.build === 'curtain-closet') return curtainClosetParts(f, ceilingHeight);
   if (f.build === 'floor-strips') return floorStripParts(f);
   if (f.build === 'entrance-trim') return entranceTrimParts(f, ceilingHeight);
@@ -656,6 +659,19 @@ function switchPanelParts({ rect: [u0, , u1, wall], middle, size: [width, height
   return parts;
 }
 
+// Round dimmers on a garden-side wall: a flat rim, a dome on it and a knob.
+function roundDimmersParts({ rect: [, wall], at, middle, radius }) {
+  return at.flatMap((u) => {
+    const ring = (out, r) => steps(32, 0, 2 * Math.PI, (a) => [u + r * Math.cos(a), wall + out, middle + r * Math.sin(a)]).slice(0, -1);
+    const part = (name, ...rings) => ({ name, material: 'appliance', rings: rings.map(([out, r]) => ring(out, r)) });
+    return [
+      part('dimmer-rim', [0, radius], [0.007, radius], [0.009, radius * 0.96]),
+      part('dimmer-dome', [0.008, radius * 0.74], [0.017, radius * 0.66], [0.021, radius * 0.5]),
+      part('dimmer-knob', [0.02, radius * 0.3], [0.036, radius * 0.28], [0.038, radius * 0.24]),
+    ];
+  });
+}
+
 // A wardrobe between walls, facing right (+u): sliding mirror doors, each in its
 // own track, and wall above them.
 function slidingWardrobeParts(f, ceilingHeight) {
@@ -684,6 +700,28 @@ function slidingWardrobeParts(f, ceilingHeight) {
   }
   const end = f.rect[1];
   add('post', 'paint', [post[0], end - 0.012, post[1], end], [0, ceilingHeight]);
+  return parts;
+}
+
+// A wardrobe facing left (-u): two glass doors in wooden frames over a plinth, with
+// the handle where they meet.
+function glassWardrobeParts({ rect: [u0, v0, u1, v1], height: top, plinth, below, frame, handle }) {
+  const parts = [];
+  const add = (name, material, box, y) => parts.push({ name, material, box, y, seamless: true });
+  const back = u0 + 0.02; // of the doors
+  const middle = (v0 + v1) / 2;
+  add('carcass', 'paint', [back + 0.002, v0, u1, v1], [0, top]);
+  add('side-below', 'paint', [u0 + 0.005, v1 - 0.06, u1, v1 - 0.001], [-below, 0]);
+  add('plinth', 'paint', [u0 + 0.004, v0, back + 0.002, v1], [0, plinth - GAP]);
+  for (const [from, to] of [[v0, middle - GAP / 2], [middle + GAP / 2, v1]]) {
+    add('door-frame', 'oak-strip', [u0, from, back, from + frame], [plinth, top]);
+    add('door-frame', 'oak-strip', [u0, to - frame, back, to], [plinth, top]);
+    add('door-frame', 'oak-strip', [u0, from + frame, back, to - frame], [plinth, plinth + frame]);
+    add('door-frame', 'oak-strip', [u0, from + frame, back, to - frame], [top - frame, top]);
+    add('glass-door', 'grey-glass', [u0 + 0.005, from + frame, back, to - frame], [plinth + frame, top - frame]);
+    parts.push({ name: 'outline', plan: 'solid', box: [u0, from, back, to] });
+  }
+  add('handle', 'steel', [u0 - 0.018, middle - 0.03, u0, middle - 0.006], [handle - 0.025, handle + 0.025]);
   return parts;
 }
 

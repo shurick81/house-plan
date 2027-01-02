@@ -264,11 +264,11 @@ export const HOUSE = {
           areas: ['left', 'right', 'garden', 'entrance'].map((side) => ({ side, top: 0.05, finish: 'bath-border' })),
         },
       },
-      { name: 'Trappa', en: 'Stairs', rects: [[4.26, 5.76, 6.06, 7.65]], finish: { floor: 'oak-red', walls: 'white' } },
+      { name: 'Trappa', en: 'Stairs', labelAt: [5.4, 6.8], rects: [[4.26, 5.76, 6.06, 7.65]], finish: { floor: 'oak-red', walls: 'white' } },
       {
         name: 'Hall',
         en: 'Landing',
-        rects: [[2.19, 4.35, 4.14, 7.77]],
+        rects: [[2.19, 4.35, 4.14, 7.65]],
         finish: { floor: 'oak-red', walls: 'white', areas: [{ side: 'left', finish: 'leaf-wallpaper' }] },
       },
       {
@@ -828,6 +828,35 @@ export const HOUSE = {
         gap: 0.002,
         plate: 0.018,
       },
+      {
+        name: 'Garderob',
+        en: 'Landing wardrobe',
+        // Built into the landing's wall, over the lower flight of stairs: two glass
+        // doors in oak frames, flush with the wall, and white sides. Read off two of
+        // the seller's photos (`familyLanding` and `landing` in photo-view.js), not
+        // measured. They agree within 5 cm, and with a common size: 100 × 60 × 236 cm.
+        build: 'glass-wardrobe',
+        rect: [4.14, 5.7, 4.74, 6.7],
+        height: 2.36,
+        plinth: 0.07, // white, under the doors
+        below: 0.55, // its side carries on this far down, along the upper flight
+        frame: 0.035, // width of the doors' frames
+        handle: 1.23, // height of its middle
+      },
+      {
+        name: 'Strömbrytare',
+        en: 'Family room light switches',
+        // Two round white dimmers, one on each side of the opening to the landing. The
+        // left one is read off the seller's photo `familySofa`, the right one off
+        // `familyLanding` (in photo-view.js), not measured; how far they stick out is
+        // judged by eye.
+        build: 'round-dimmers',
+        overhead: true, // on the wall, and too small for the plan: not drawn there
+        rect: [2.031, 7.77, 4.29, 7.81], // v starts at the wall
+        at: [2.089, 4.232], // u of their middles
+        middle: 1.28, // height of their middles
+        radius: 0.058,
+      },
     ],
   },
   // The stairs, in the u/v frame: a U-shaped stair with winders (wedge-shaped
@@ -842,14 +871,15 @@ export const HOUSE = {
     from: 'Ground floor',
     rect: [4.185, 5.76, 6.06, 7.52],
     topEdge: 4.14,
-    wellEdge: 4.26, // the upper floor carries on this far over the first flight
+    wellEdge: 4.26, // the upper floor carries on this far over the first flight; the landing's wardrobe sticks out past it
     width: 0.85,
     risers: 16,
     cornerTreads: [6, 10], // the treads in the turn's two corners, counted from the foot
     nosing: { thickness: 0.035, overhang: 0.025 }, // the treads stick out over the risers
     stringer: { above: 0.05, thickness: 0.03 }, // the white boards along the sides, above the treads' front edges
-    // The wall between the flights. Upstairs it's a low one (its height is assumed).
-    innerWall: { from: 4.145, height: 3.6 },
+    // The wall between the flights. It ends in a ledge beside the landing's wardrobe,
+    // about level with the upper floor (`familyLanding` in photo-view.js, within 5 cm).
+    innerWall: { from: 4.145, height: 2.65 },
     post: 0.095, // square, just outside the steps' open side
     railRadius: 0.024,
     // Straight, separate handrails: ends as [u, v, height above the ground floor].
@@ -889,10 +919,12 @@ export const HOUSE = {
     ],
   },
   // Places between zones with no wall at all, open up to the ceiling: the
-  // stairs' living-room side (it has a handrail instead), their foot, and the
-  // hall's opening to the nook under them.
+  // stairs' living-room side (it has a handrail instead), their foot, the
+  // hall's opening to the nook under them, and the stairs' top.
   open: {
     'Ground floor': [[4.12, 5.62, 6.06, 5.75], [4.12, 5.75, 4.24, 6.6], [4.12, 6.9, 4.24, 7.65]],
+    // From the landing to the stairs, with the wardrobe (a fixture) in its garden end.
+    'Upper floor': [[4.14, 5.7, 4.26, 7.65]],
   },
   doorways: {
     'Ground floor': [[0.7, 6.61, 1.35, 6.77], [2.75, 8.78, 2.83, 9.55]],
@@ -905,7 +937,10 @@ export const HOUSE = {
       // The bathroom's. In the seller's photo its garden side is at v = 6.06 at most,
       // 15 cm closer to the garden than on the drawing. The width is assumed.
       [2.07, 6.05, 2.19, 6.85],
-      [4.14, 6.65, 4.26, 7.65],
+      // The wide opening between the landing and the Allrum. Its right side and its top
+      // (2.07 m, so DOOR_HEIGHT within 3 cm) are read off the seller's photo
+      // (`familyLanding`), not measured; the left side is from `familySofa`.
+      [2.24, 7.65, 4.08, 7.77],
     ],
   },
 };
